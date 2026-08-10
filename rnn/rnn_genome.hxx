@@ -53,6 +53,7 @@ class RNN_Genome {
     bool bp_stats_valid;  // Flag to indicate if stats were collected
 
     WeightRules* weight_rules;
+    double edge_weight_bound;
 
     vector<int32_t> parent_ids;
     map<string, int32_t> generated_by_map;
@@ -168,6 +169,8 @@ class RNN_Genome {
 
     void get_weights(vector<double>& parameters);
     void set_weights(const vector<double>& parameters);
+    void set_edge_weight_bound(double _edge_weight_bound);
+    double get_edge_weight_bound() const;
 
     int32_t get_number_weights();
     int32_t get_enabled_number_weights();

@@ -9,6 +9,7 @@
 enum class RLActionDecoder {
     DISCRETE_ARGMAX,
     CONTINUOUS_TANH,
+    PAPER_SPIKE_COUNT,
 };
 
 struct RLStepResult {

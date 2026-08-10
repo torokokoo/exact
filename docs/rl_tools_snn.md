@@ -1,6 +1,6 @@
 # rl-tools SNN-EXAMM Integration
 
-`multithreaded/snn_rl_mt` evolves LIF-based SNN policies with EXACT's island evolution while using rl-tools-style native RL environments for evaluation.
+`multithreaded/snn_rl_mt` evolves SNN policies with EXACT's island evolution while using rl-tools-style native RL environments for evaluation. It supports the original EXACT LIF node, plus paper-compatible LIF and Izhikevich nodes for signed-small encoding experiments.
 
 For Week 7, the supported reproducible prototype is CartPole through `scripts/base_run/snn_rl_cartpole_mt.sh`. Pendulum and SPSA are kept as experimental extensions and are not part of the Week 7 acceptance criteria.
 
@@ -8,7 +8,7 @@ For Week 7, the supported reproducible prototype is CartPole through `scripts/ba
 
 | `--rl_environment` | Observations | Actions | Decoder |
 |--------------------|--------------|---------|---------|
-| `cartpole` / `CartPole-v1` | `x x_dot theta theta_dot` | `action_0 action_1` | `discrete_argmax` |
+| `cartpole` / `CartPole-v1` | `x x_dot theta theta_dot` | `action_0 action_1` | `discrete_argmax` or `paper_spike_count` |
 | `pendulum` / `Pendulum-v1` | `cos_theta sin_theta theta_dot` | `torque` | `continuous_tanh` |
 
 CartPole keeps the current EXACT physics for continuity. Pendulum uses rl-tools' native `Pendulum` implementation.
@@ -43,6 +43,7 @@ Equivalent direct command from `build_rl/`:
   --rl_environment cartpole \
   --rl_episodes 3 \
   --rl_t_sim 5 \
+  --rl_input_encoding direct \
   --rl_seed 1337 \
   --rl_seed_hidden_nodes 4 \
   --rl_local_search none \
@@ -54,6 +55,76 @@ Equivalent direct command from `build_rl/`:
   --possible_node_types lif
 ```
 
+## Paper-Compatible CartPole Commands
+
+These commands reproduce the paper-style mechanics for RL: two signed input currents per observation, input current scaled by deterministic feature weights sampled from `[110, 150]`, one spiking output neuron per action, and action selection by spike count over 50 simulation steps.
+
+```bash
+./multithreaded/snn_rl_mt --number_threads 1 \
+  --rl_environment cartpole \
+  --rl_episodes 3 \
+  --rl_t_sim 50 \
+  --rl_input_encoding paper_small_signed \
+  --rl_action_decoder paper_spike_count \
+  --rl_seed 1337 \
+  --rl_seed_hidden_nodes 4 \
+  --rl_local_search none \
+  --number_islands 5 \
+  --island_size 5 \
+  --max_genomes 100 \
+  --num_mutations 2 \
+  --output_directory ../test_output/cartpole_lif_paper_small \
+  --possible_node_types lif_paper
+```
+
+```bash
+./multithreaded/snn_rl_mt --number_threads 1 \
+  --rl_environment cartpole \
+  --rl_episodes 3 \
+  --rl_t_sim 50 \
+  --rl_input_encoding paper_small_signed \
+  --rl_action_decoder paper_spike_count \
+  --rl_seed 1337 \
+  --rl_seed_hidden_nodes 4 \
+  --rl_local_search none \
+  --number_islands 5 \
+  --island_size 5 \
+  --max_genomes 100 \
+  --num_mutations 2 \
+  --output_directory ../test_output/cartpole_izhikevich_small \
+  --possible_node_types izhikevich
+```
+
+### Experimental Tie-Breaking Probe
+
+The strict paper-compatible route keeps EXACT's historical edge clipping at `[-10, 10]` and routes input through hidden nodes first. When debugging spike-count ties, use these explicit experimental knobs to test whether the issue is insufficient synaptic drive rather than the decoder itself:
+
+```bash
+./multithreaded/snn_rl_mt --number_threads 4 \
+  --rl_environment cartpole \
+  --rl_episodes 3 \
+  --rl_t_sim 50 \
+  --rl_input_encoding paper_small_signed \
+  --rl_action_decoder paper_spike_count \
+  --rl_seed 1337 \
+  --rl_seed_hidden_nodes 4 \
+  --rl_local_search spsa \
+  --rl_local_search_iterations 3 \
+  --rl_local_search_step 0.02 \
+  --rl_local_search_perturbation 0.05 \
+  --rl_paper_edge_weight_bound 100 \
+  --rl_paper_edge_weight_scale 20 \
+  --rl_paper_direct_input_output true \
+  --number_islands 5 \
+  --island_size 5 \
+  --max_genomes 100 \
+  --num_mutations 2 \
+  --output_directory ../test_output/cartpole_lif_paper_direct_scaled \
+  --possible_node_types lif_paper
+```
+
+`--rl_paper_edge_weight_bound 0` disables edge clipping for the paper-small path. `--rl_paper_edge_weight_scale` multiplies newly generated small-scale weights once before evaluation. `--rl_paper_direct_input_output true` adds direct encoded-input to spiking-output edges, while keeping hidden nodes and subsequent topology evolution enabled.
+
 ## Experimental Pendulum Command
 
 ```bash
@@ -61,6 +132,7 @@ Equivalent direct command from `build_rl/`:
   --rl_environment pendulum \
   --rl_episodes 3 \
   --rl_t_sim 5 \
+  --rl_input_encoding direct \
   --rl_seed_hidden_nodes 4 \
   --number_islands 5 \
   --island_size 5 \
@@ -83,11 +155,15 @@ cmake --build build_rl --target snn_rl_mt test_rl_tools_environments rl_tools_pe
 | `--rl_environment` | `cartpole` | Environment to evaluate. |
 | `--rl_episodes` | `3` | Episodes per genome evaluation. |
 | `--rl_t_sim` | `5` | SNN timesteps per environment action. |
+| `--rl_input_encoding` | Required | `direct` or `paper_small_signed`. |
 | `--rl_max_steps` | Environment default | Episode cap. |
 | `--rl_seed` | `1337` | Base seed; episode seed is `seed + episode`. |
-| `--rl_seed_hidden_nodes` | `4` | LIF nodes in the initial seed genome. |
-| `--rl_action_decoder` | Environment default | `discrete_argmax` or `continuous_tanh`. |
-| `--rl_observation_clip` | `10.0` | Clips observations before repeated current injection. |
+| `--rl_seed_hidden_nodes` | `4` | Hidden nodes in the initial seed genome. |
+| `--rl_action_decoder` | Environment default | `discrete_argmax`, `continuous_tanh`, or `paper_spike_count`. |
+| `--rl_observation_clip` | `10.0` | Clips observations for `direct` encoding. `paper_small_signed` uses the raw observation value, matching the paper code. |
+| `--rl_paper_edge_weight_bound` | `10.0` | Edge-weight clipping bound for paper-small genomes. Use `0` to disable clipping. |
+| `--rl_paper_edge_weight_scale` | `1.0` | Multiplies newly generated small-scale weights once before evaluation for paper-small genomes. |
+| `--rl_paper_direct_input_output` | `false` | Adds direct encoded-input to spiking-output edges for paper-small genomes. |
 | `--rl_write_neuron_trace` | `true` | Writes `best_neuron_trace.csv` for the final best genome. |
 | `--rl_local_search` | `none` | Optional per-genome weight local search: `none`, `perturb`, or `spsa`. |
 | `--rl_local_search_iterations` | `0` | Local-search update attempts per generated genome. |
@@ -95,7 +171,7 @@ cmake --build build_rl --target snn_rl_mt test_rl_tools_environments rl_tools_pe
 | `--rl_local_search_perturbation` | `0.10` | Perturbation size for random search and SPSA plus/minus probes. |
 | `--rl_local_search_seed` | `--rl_seed` | Seed for local-search perturbations. |
 
-EXACT stores lower numeric fitness as better, so RL reward is recorded as `fitness = -average_reward`. The original reward is logged separately.
+`paper_small_signed` requires `paper_spike_count`, and `paper_spike_count` requires a discrete-action environment with `--rl_t_sim 50`. EXACT stores lower numeric fitness as better, so RL reward is recorded as `fitness = -average_reward`. The original reward is logged separately.
 
 ## Experimental Weight Local Search / SPSA
 
@@ -119,10 +195,10 @@ By default, `snn_rl_mt` keeps the original behavior: EXAMM generates a genome, e
 
 Each run writes:
 
-- `rl_fitness_log.csv`: the official RL log for reward, translated fitness, environment, decoder, genome size, LIF counts, recurrent counts, evaluation time, and local-search statistics.
+- `rl_fitness_log.csv`: the official RL log for reward, translated fitness, environment, input encoding, decoder, genome size, LIF/LIF-paper/Izhikevich counts, recurrent counts, evaluation time, and local-search statistics.
 - `fitness_log.csv`: EXAMM compatibility log. It is still emitted by the core evolution loop, but do not use it as the RL analysis source.
 - `best_episode_trace.csv`: one rollout of the best genome with observations, raw policy outputs, decoded actions, reward, and termination.
-- `best_neuron_trace.csv`: one rollout of the best genome with LIF neuron current, membrane potential, spike output, and output value for every SNN substep.
+- `best_neuron_trace.csv`: one rollout of the best genome with SNN neuron current, membrane potential, recovery variable, spike output, and output value for every SNN substep.
 - Existing EXACT best genome artifacts, depending on `--save_genome_option`.
 
 Generated run directories belong under `test_output/` or another ignored output path. Do not commit `rl_fitness_log.csv`, `fitness_log.csv`, traces, genome snapshots, or thread logs from experiments.

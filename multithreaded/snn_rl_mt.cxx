@@ -46,13 +46,14 @@ double global_best_reward = -1.0e300;
 
 void write_rl_log_header() {
     rl_log_file.open(output_directory + "/rl_fitness_log.csv");
-    rl_log_file
-        << "evaluated_genomes,generation_id,thread_id,env,decoder,seed,episodes,avg_reward,"
-           "episode_best_reward,episode_worst_reward,evaluation_best_reward,evaluation_mean_reward,"
-           "evaluation_worst_reward,best_avg_reward,fitness,steps_total,enabled_nodes,enabled_lif_nodes,enabled_edges,"
-           "enabled_recurrent_edges,"
-           "evaluation_ms,local_search_method,local_search_iterations,initial_avg_reward,"
-           "local_search_evaluations,local_search_ms,local_search_improved,inserted\n";
+    rl_log_file << "evaluated_genomes,generation_id,thread_id,env,decoder,seed,episodes,avg_reward,"
+                   "input_encoding,input_weight_min,input_weight_max,paper_edge_weight_bound,paper_edge_weight_scale,"
+                   "paper_direct_input_output,"
+                   "episode_best_reward,episode_worst_reward,evaluation_best_reward,evaluation_mean_reward,"
+                   "evaluation_worst_reward,best_avg_reward,fitness,steps_total,enabled_nodes,enabled_lif_nodes,"
+                   "enabled_lif_paper_nodes,enabled_izhikevich_nodes,enabled_edges,enabled_recurrent_edges,"
+                   "evaluation_ms,local_search_method,local_search_iterations,initial_avg_reward,"
+                   "local_search_evaluations,local_search_ms,local_search_improved,inserted\n";
     rl_log_file.flush();
 }
 
@@ -63,17 +64,22 @@ void write_rl_log_row(
     const RLEvaluation& evaluation = local_search_result.final_evaluation;
     rl_log_file << row << "," << genome->get_generation_id() << "," << thread_id << "," << rl_spec.name << ","
                 << action_decoder_name(rl_options.action_decoder) << "," << rl_options.seed << ","
-                << rl_options.episodes << "," << evaluation.average_reward << "," << evaluation.episode_best_reward
-                << "," << evaluation.episode_worst_reward << "," << local_search_result.best_evaluation_reward << ","
-                << local_search_result.mean_evaluation_reward << "," << local_search_result.worst_evaluation_reward
-                << "," << global_best_reward << "," << fitness << "," << evaluation.total_steps << ","
-                << genome->get_enabled_node_count() << "," << genome->get_enabled_node_count(LIF_NODE) << ","
-                << genome->get_enabled_edge_count() << "," << genome->get_enabled_recurrent_edge_count() << ","
-                << evaluation.evaluation_milliseconds << "," << rl_local_search_method_name(local_search_options.method)
-                << "," << local_search_options.iterations << ","
-                << local_search_result.initial_evaluation.average_reward << "," << local_search_result.evaluations
-                << "," << local_search_result.local_search_milliseconds << "," << (local_search_result.improved ? 1 : 0)
-                << "," << (inserted ? 1 : 0) << "\n";
+                << rl_options.episodes << "," << evaluation.average_reward << ","
+                << rl_input_encoding_name(rl_options.input_encoding) << "," << rl_options.paper_input_weight_min << ","
+                << rl_options.paper_input_weight_max << "," << rl_options.paper_edge_weight_bound << ","
+                << rl_options.paper_edge_weight_scale << "," << (rl_options.paper_direct_input_output ? 1 : 0) << ","
+                << evaluation.episode_best_reward << "," << evaluation.episode_worst_reward << ","
+                << local_search_result.best_evaluation_reward << "," << local_search_result.mean_evaluation_reward
+                << "," << local_search_result.worst_evaluation_reward << "," << global_best_reward << "," << fitness
+                << "," << evaluation.total_steps << "," << genome->get_enabled_node_count() << ","
+                << genome->get_all_enabled_node_count(LIF_NODE) << ","
+                << genome->get_all_enabled_node_count(LIF_PAPER_NODE) << ","
+                << genome->get_all_enabled_node_count(IZHIKEVICH_NODE) << "," << genome->get_enabled_edge_count() << ","
+                << genome->get_enabled_recurrent_edge_count() << "," << evaluation.evaluation_milliseconds << ","
+                << rl_local_search_method_name(local_search_options.method) << "," << local_search_options.iterations
+                << "," << local_search_result.initial_evaluation.average_reward << ","
+                << local_search_result.evaluations << "," << local_search_result.local_search_milliseconds << ","
+                << (local_search_result.improved ? 1 : 0) << "," << (inserted ? 1 : 0) << "\n";
     rl_log_file.flush();
 }
 
@@ -87,6 +93,7 @@ void snn_rl_thread(int32_t id) {
         if (genome == NULL) {
             break;
         }
+        apply_rl_paper_genome_settings(genome, rl_options, true);
 
         string log_id = "rl_genome_" + to_string(genome->get_generation_id()) + "_thread_" + to_string(id);
         Log::set_id(log_id);
@@ -133,7 +140,8 @@ void write_best_episode_trace(RNN_Genome* genome) {
     for (const auto& name : rl_spec.action_names) {
         trace << ",raw_" << name;
     }
-    if (rl_options.action_decoder == RLActionDecoder::DISCRETE_ARGMAX) {
+    if (rl_options.action_decoder == RLActionDecoder::DISCRETE_ARGMAX
+        || rl_options.action_decoder == RLActionDecoder::PAPER_SPIKE_COUNT) {
         trace << ",decoded_action";
     } else {
         for (const auto& name : rl_spec.action_names) {
@@ -167,12 +175,14 @@ void write_best_neuron_trace(RNN_Genome* genome) {
     trace_rl_episode(genome, rl_options, &rows);
 
     ofstream trace(output_directory + "/best_neuron_trace.csv");
-    trace << "env_step,sim_step,node_innovation,node_type,layer_type,input_current,membrane_potential,spike_output,"
-             "output_value\n";
+    trace
+        << "env_step,sim_step,node_innovation,node_type,layer_type,input_current,membrane_potential,recovery_variable,"
+           "spike_output,"
+           "output_value\n";
     for (const auto& row : rows) {
         trace << row.env_step << "," << row.sim_step << "," << row.node_innovation << "," << NODE_TYPES[row.node_type]
               << "," << row.layer_type << "," << row.input_current << "," << row.membrane_potential << ","
-              << row.spike_output << "," << row.output_value << "\n";
+              << row.recovery_variable << "," << row.spike_output << "," << row.output_value << "\n";
     }
 }
 
@@ -222,6 +232,15 @@ int main(int argc, char** argv) {
     get_bool_argument("--rl_write_neuron_trace", rl_write_neuron_trace);
     get_argument(arguments, "--rl_seed_hidden_nodes", false, rl_seed_hidden_nodes);
     get_argument(arguments, "--rl_observation_clip", false, rl_options.observation_clip);
+    get_argument(arguments, "--rl_paper_edge_weight_bound", false, rl_options.paper_edge_weight_bound);
+    get_argument(arguments, "--rl_paper_edge_weight_scale", false, rl_options.paper_edge_weight_scale);
+    get_bool_argument("--rl_paper_direct_input_output", rl_options.paper_direct_input_output);
+    string input_encoding;
+    if (!get_argument(arguments, "--rl_input_encoding", false, input_encoding)) {
+        Log::fatal("--rl_input_encoding is required. Supported: direct, paper_small_signed.\n");
+        exit(1);
+    }
+    rl_options.input_encoding = parse_rl_input_encoding(input_encoding);
     string local_search_method;
     get_argument(arguments, "--rl_local_search", false, local_search_method);
     local_search_options.method = parse_rl_local_search_method(local_search_method);
@@ -238,6 +257,47 @@ int main(int argc, char** argv) {
     rl_spec = get_rl_environment_spec(rl_options.environment_name);
     rl_options.environment_name = rl_spec.name;
     rl_options.action_decoder = parse_action_decoder(action_decoder, rl_spec.default_decoder);
+    if (rl_options.input_encoding == RLInputEncoding::PAPER_SMALL_SIGNED
+        && rl_options.action_decoder != RLActionDecoder::PAPER_SPIKE_COUNT) {
+        Log::fatal("--rl_input_encoding paper_small_signed requires --rl_action_decoder paper_spike_count.\n");
+        exit(1);
+    }
+    if (rl_options.action_decoder == RLActionDecoder::PAPER_SPIKE_COUNT) {
+        if (rl_spec.default_decoder != RLActionDecoder::DISCRETE_ARGMAX) {
+            Log::fatal("--rl_action_decoder paper_spike_count requires a discrete-action environment.\n");
+            exit(1);
+        }
+        if (rl_options.t_sim != 50) {
+            Log::fatal("--rl_action_decoder paper_spike_count requires --rl_t_sim 50.\n");
+            exit(1);
+        }
+    }
+
+    if (possible_node_type_strings.size() == 0) {
+        Log::fatal("--possible_node_types must contain at least one node type.\n");
+        exit(1);
+    }
+    string seed_node_type_string = possible_node_type_strings[0];
+    int32_t seed_node_type = node_type_from_string(seed_node_type_string);
+    if (rl_options.input_encoding == RLInputEncoding::PAPER_SMALL_SIGNED) {
+        if (possible_node_type_strings.size() != 1) {
+            Log::fatal(
+                "paper_small_signed requires exactly one --possible_node_types entry: lif_paper or izhikevich.\n"
+            );
+            exit(1);
+        }
+        if (seed_node_type != LIF_PAPER_NODE && seed_node_type != IZHIKEVICH_NODE) {
+            Log::fatal("paper_small_signed requires --possible_node_types lif_paper or izhikevich.\n");
+            exit(1);
+        }
+        rl_options.paper_input_weights = generate_paper_input_weights(
+            (int32_t) rl_spec.observation_names.size(), rl_options.seed, rl_options.paper_input_weight_min,
+            rl_options.paper_input_weight_max
+        );
+    } else if (rl_options.paper_direct_input_output) {
+        Log::fatal("--rl_paper_direct_input_output requires --rl_input_encoding paper_small_signed.\n");
+        exit(1);
+    }
 
     if (rl_options.episodes <= 0 || rl_options.t_sim <= 0) {
         Log::fatal("--rl_episodes and --rl_t_sim must be > 0.\n");
@@ -259,22 +319,34 @@ int main(int argc, char** argv) {
         Log::fatal("--rl_local_search_perturbation must be >= 0.\n");
         exit(1);
     }
+    if (rl_options.paper_edge_weight_bound < 0.0) {
+        Log::fatal("--rl_paper_edge_weight_bound must be >= 0. Use 0 to disable edge weight clipping.\n");
+        exit(1);
+    }
+    if (rl_options.paper_edge_weight_scale <= 0.0) {
+        Log::fatal("--rl_paper_edge_weight_scale must be > 0.\n");
+        exit(1);
+    }
 
     WeightRules* weight_rules = new WeightRules();
     weight_rules->initialize_from_args(arguments);
 
-    RNN_Genome* seed_genome = create_rl_seed_genome(rl_spec, rl_seed_hidden_nodes, weight_rules);
+    RNN_Genome* seed_genome =
+        create_rl_seed_genome(rl_spec, rl_seed_hidden_nodes, weight_rules, rl_options, seed_node_type);
+    apply_rl_paper_genome_settings(seed_genome, rl_options, false);
     seed_genome->initialize_randomly();
+    apply_rl_paper_genome_settings(seed_genome, rl_options, true);
     Log::info(
-        "Generated RL seed genome for %s with %d inputs, %d outputs, and %d LIF hidden nodes\n", rl_spec.name.c_str(),
-        (int32_t) rl_spec.observation_names.size(), (int32_t) rl_spec.action_names.size(), rl_seed_hidden_nodes
+        "Generated RL seed genome for %s with %d encoded inputs, %d outputs, and %d %s hidden nodes\n",
+        rl_spec.name.c_str(), (int32_t) get_rl_encoded_observation_names(rl_spec, rl_options).size(),
+        (int32_t) rl_spec.action_names.size(), rl_seed_hidden_nodes, NODE_TYPES[seed_node_type].c_str()
     );
 
     SpeciationStrategy* speciation_strategy = generate_speciation_strategy_from_arguments(arguments, seed_genome);
 
     GenomeProperty* genome_property = new GenomeProperty();
     genome_property->generate_genome_property_from_arguments(arguments);
-    genome_property->set_parameter_names(rl_spec.observation_names, rl_spec.action_names);
+    genome_property->set_parameter_names(get_rl_encoded_observation_names(rl_spec, rl_options), rl_spec.action_names);
 
     int32_t island_size;
     int32_t number_islands;

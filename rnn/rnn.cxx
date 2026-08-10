@@ -25,7 +25,9 @@ using std::uniform_real_distribution;
 using std::vector;
 
 #include "gru_node.hxx"
+#include "izhikevich_node.hxx"
 #include "lif_node.hxx"
+#include "lif_paper_node.hxx"
 #include "lstm_node.hxx"
 #include "rnn/rnn_genome.hxx"
 #include "rnn_edge.hxx"
@@ -591,22 +593,48 @@ vector<double> RNN::get_predictions(
     return result;
 }
 
-void RNN::get_lif_node_traces(int32_t env_step, vector<RNNNodeTraceRow>& trace_rows) const {
+void RNN::get_snn_node_traces(int32_t env_step, vector<RNNNodeTraceRow>& trace_rows) const {
     for (int32_t i = 0; i < (int32_t) nodes.size(); i++) {
         RNN_Node_Interface* node = nodes[i];
-        if (!node->is_reachable() || node->get_node_type() != LIF_NODE) {
+        if (!node->is_reachable()) {
             continue;
         }
 
-        const LIF_Node* lif_node = static_cast<const LIF_Node*>(node);
+        bool is_snn_node = node->get_node_type() == LIF_NODE || node->get_node_type() == LIF_PAPER_NODE
+                           || node->get_node_type() == IZHIKEVICH_NODE;
+        if (!is_snn_node) {
+            continue;
+        }
+
         for (int32_t time = 0; time < series_length; time++) {
+            double membrane_potential = 0.0;
+            double recovery_variable = 0.0;
+            double spike_output = 0.0;
+            if (node->get_node_type() == LIF_NODE) {
+                const LIF_Node* lif_node = static_cast<const LIF_Node*>(node);
+                membrane_potential = lif_node->get_membrane_potential(time);
+                spike_output = lif_node->get_spike_output(time);
+            } else if (node->get_node_type() == LIF_PAPER_NODE) {
+                const LIF_Paper_Node* lif_node = static_cast<const LIF_Paper_Node*>(node);
+                membrane_potential = lif_node->get_membrane_potential(time);
+                spike_output = lif_node->get_spike_output(time);
+            } else {
+                const Izhikevich_Node* izhikevich_node = static_cast<const Izhikevich_Node*>(node);
+                membrane_potential = izhikevich_node->get_membrane_potential(time);
+                recovery_variable = izhikevich_node->get_recovery_variable(time);
+                spike_output = izhikevich_node->get_spike_output(time);
+            }
             trace_rows.push_back(
                 {env_step, time, node->get_innovation_number(), node->get_node_type(), node->get_layer_type(),
-                 node->input_values[time], lif_node->get_membrane_potential(time), lif_node->get_spike_output(time),
+                 node->input_values[time], membrane_potential, recovery_variable, spike_output,
                  node->output_values[time]}
             );
         }
     }
+}
+
+void RNN::get_lif_node_traces(int32_t env_step, vector<RNNNodeTraceRow>& trace_rows) const {
+    get_snn_node_traces(env_step, trace_rows);
 }
 
 void RNN::write_predictions(

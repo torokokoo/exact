@@ -21,6 +21,7 @@ struct RNNNodeTraceRow {
     int32_t layer_type;
     double input_current;
     double membrane_potential;
+    double recovery_variable;
     double spike_output;
     double output_value;
 };
@@ -80,6 +81,7 @@ class RNN {
         const vector<vector<double> >& series_data, const vector<vector<double> >& expected_outputs, bool usng_dropout,
         double dropout_probability
     );
+    void get_snn_node_traces(int32_t env_step, vector<RNNNodeTraceRow>& trace_rows) const;
     void get_lif_node_traces(int32_t env_step, vector<RNNNodeTraceRow>& trace_rows) const;
 
     void write_predictions(

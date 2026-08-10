@@ -60,7 +60,9 @@ using std::map;
 #include "enas_dag_node.hxx"
 #include "generate_nn.hxx"
 #include "gru_node.hxx"
+#include "izhikevich_node.hxx"
 #include "lif_node.hxx"
+#include "lif_paper_node.hxx"
 #include "lstm_node.hxx"
 #include "mgu_node.hxx"
 #include "random_dag_node.hxx"
@@ -71,6 +73,21 @@ using std::map;
 #include "ugrnn_node.hxx"
 
 vector<int32_t> dnas_node_types = {SIMPLE_NODE, UGRNN_NODE, MGU_NODE, GRU_NODE, DELTA_NODE, LSTM_NODE};
+
+namespace {
+double bound_by_abs(double value, double max_abs) {
+    if (max_abs <= 0.0) {
+        return value;
+    }
+    if (value < -max_abs) {
+        return -max_abs;
+    }
+    if (value > max_abs) {
+        return max_abs;
+    }
+    return value;
+}
+}  // namespace
 
 string parse_fitness(double fitness) {
     if (fitness == EXAMM_MAX_DOUBLE) {
@@ -107,6 +124,7 @@ RNN_Genome::RNN_Genome(
     edges = _edges;
     recurrent_edges = _recurrent_edges;
     weight_rules = _weight_rules->copy();
+    edge_weight_bound = 10.0;
 
     // weight_inheritance = _weight_inheritance;
     // mutated_component_weight = _mutated_component_weight;
@@ -205,6 +223,7 @@ RNN_Genome* RNN_Genome::copy() {
     other->best_validation_mse = best_validation_mse;
     other->best_validation_mae = best_validation_mae;
     other->best_parameters = best_parameters;
+    other->edge_weight_bound = edge_weight_bound;
 
     other->input_parameter_names = input_parameter_names;
     other->output_parameter_names = output_parameter_names;
@@ -568,14 +587,22 @@ void RNN_Genome::set_weights(const vector<double>& parameters) {
     }
 
     for (int32_t i = 0; i < (int32_t) edges.size(); i++) {
-        edges[i]->weight = bound(parameters[current++]);
+        edges[i]->weight = bound_by_abs(parameters[current++], edge_weight_bound);
         // if (edges[i]->is_reachable()) edges[i]->weight = parameters[current++];
     }
 
     for (int32_t i = 0; i < (int32_t) recurrent_edges.size(); i++) {
-        recurrent_edges[i]->weight = bound(parameters[current++]);
+        recurrent_edges[i]->weight = bound_by_abs(parameters[current++], edge_weight_bound);
         // if (recurrent_edges[i]->is_reachable()) recurrent_edges[i]->weight = parameters[current++];
     }
+}
+
+void RNN_Genome::set_edge_weight_bound(double _edge_weight_bound) {
+    edge_weight_bound = _edge_weight_bound;
+}
+
+double RNN_Genome::get_edge_weight_bound() const {
+    return edge_weight_bound;
 }
 
 int32_t RNN_Genome::get_number_inputs() {
@@ -1282,7 +1309,7 @@ void RNN_Genome::backpropagate_stochastic(
             weight_update_method->update_weights(parameters, velocity, prev_velocity, analytic_gradient, iteration);
         }
         this->set_weights(parameters);
-        double training_mse = get_mse(parameters, inputs, outputs); // calcular recompensa
+        double training_mse = get_mse(parameters, inputs, outputs);  // calcular recompensa
         validation_mse = get_mse(parameters, validation_inputs, validation_outputs);
 
         if (validation_mse < best_validation_mse) {
@@ -1736,6 +1763,8 @@ void RNN_Genome::get_mu_sigma(const vector<double>& p, double& mu, double& sigma
     mu = 0.0;
     sigma = 0.0;
 
+    double statistics_bound = edge_weight_bound <= 0.0 ? 0.0 : edge_weight_bound;
+
     for (int32_t i = 0; i < (int32_t) p.size(); i++) {
         /*
         if (p[i] < -10 || p[i] > 10) {
@@ -1748,10 +1777,10 @@ void RNN_Genome::get_mu_sigma(const vector<double>& p, double& mu, double& sigma
         }
         */
 
-        if (p[i] < -10) {
-            mu += -10.0;
-        } else if (p[i] > 10) {
-            mu += 10.0;
+        if (statistics_bound > 0.0 && p[i] < -statistics_bound) {
+            mu += -statistics_bound;
+        } else if (statistics_bound > 0.0 && p[i] > statistics_bound) {
+            mu += statistics_bound;
         } else {
             mu += p[i];
         }
@@ -1760,7 +1789,8 @@ void RNN_Genome::get_mu_sigma(const vector<double>& p, double& mu, double& sigma
 
     double temp;
     for (int32_t i = 0; i < (int32_t) p.size(); i++) {
-        temp = (mu - p[i]) * (mu - p[i]);
+        double parameter = statistics_bound > 0.0 ? bound_by_abs(p[i], statistics_bound) : p[i];
+        temp = (mu - parameter) * (mu - parameter);
         sigma += temp;
     }
 
@@ -1781,8 +1811,10 @@ void RNN_Genome::get_mu_sigma(const vector<double>& p, double& mu, double& sigma
         exit(1);
     }
 
-    if (mu < -11.0 || mu > 11.0 || sigma < -30.0 || sigma > 30.0) {
-        Log::fatal("mu or sigma exceeded possible bounds (11 or 30), all parameters:\n");
+    double mu_limit = statistics_bound + 1.0;
+    double sigma_limit = statistics_bound * 3.0;
+    if (statistics_bound > 0.0 && (mu < -mu_limit || mu > mu_limit || sigma < -sigma_limit || sigma > sigma_limit)) {
+        Log::fatal("mu or sigma exceeded possible bounds (%lf or %lf), all parameters:\n", mu_limit, sigma_limit);
         for (int32_t i = 0; i < (int32_t) p.size(); i++) {
             Log::fatal("\t%lf\n", p[i]);
         }
@@ -3429,6 +3461,18 @@ RNN_Node_Interface* RNN_Genome::read_node_from_stream(istream& bin_istream) {
         node = new SUM_Node_GP(innovation_number, layer_type, depth);
     } else if (node_type == LIF_NODE) {
         node = new LIF_Node(innovation_number, layer_type, depth);
+    } else if (node_type == LIF_PAPER_NODE) {
+        if (layer_type == HIDDEN_LAYER) {
+            node = new LIF_Paper_Node(innovation_number, layer_type, depth);
+        } else {
+            node = new LIF_Paper_Node(innovation_number, layer_type, depth, parameter_name);
+        }
+    } else if (node_type == IZHIKEVICH_NODE) {
+        if (layer_type == HIDDEN_LAYER) {
+            node = new Izhikevich_Node(innovation_number, layer_type, depth);
+        } else {
+            node = new Izhikevich_Node(innovation_number, layer_type, depth, parameter_name);
+        }
     } else {
         Log::fatal("Error reading node from stream, unknown node_type: %d\n", node_type);
         exit(1);
@@ -3439,6 +3483,7 @@ RNN_Node_Interface* RNN_Genome::read_node_from_stream(istream& bin_istream) {
 }
 void RNN_Genome::read_from_stream(istream& bin_istream) {
     Log::debug("READING GENOME FROM STREAM\n");
+    edge_weight_bound = 10.0;
 
     bin_istream.read((char*) &generation_id, sizeof(int32_t));
     bin_istream.read((char*) &group_id, sizeof(int32_t));
@@ -4303,7 +4348,7 @@ void RNN_Genome::write_equations(ostream& outstream) {
             RNN_Node_Interface* output_node = edges[i]->output_node;
             vector<double> output_bias_vector;
             output_node->get_weights(output_bias_vector);
-            double output_bias = output_bias_vector[0];
+            double output_bias = output_bias_vector.empty() ? 0.0 : output_bias_vector[0];
 
             string input_equation;
             if (edges[i]->weight == 1) {
@@ -4357,6 +4402,10 @@ void RNN_Genome::write_equations(ostream& outstream) {
                     current_output_equation += "dnas(" + input_equation;
                 } else if (output_node->node_type == LIF_NODE) {
                     current_output_equation += "lif(" + input_equation;
+                } else if (output_node->node_type == LIF_PAPER_NODE) {
+                    current_output_equation += "lif_paper(" + input_equation;
+                } else if (output_node->node_type == IZHIKEVICH_NODE) {
+                    current_output_equation += "izhikevich(" + input_equation;
                 } else {
                     Log::fatal("ERROR: output_node not correct type\n");
                     exit(1);
@@ -4429,7 +4478,7 @@ void RNN_Genome::write_equations(ostream& outstream) {
             RNN_Node_Interface* output_node = recurrent_edges[i]->output_node;
             vector<double> output_bias_vector;
             output_node->get_weights(output_bias_vector);
-            double output_bias = output_bias_vector[0];
+            double output_bias = output_bias_vector.empty() ? 0.0 : output_bias_vector[0];
             string input_equation = "";
             if (recurrent_edges[i]->weight == 1.0) {
                 input_equation = innovation_to_label[input_node->innovation_number] + "(t - "
@@ -4484,6 +4533,10 @@ void RNN_Genome::write_equations(ostream& outstream) {
                     current_output_equation += "dnas(" + input_equation;
                 } else if (output_node->node_type == LIF_NODE) {
                     current_output_equation += "lif(" + input_equation;
+                } else if (output_node->node_type == LIF_PAPER_NODE) {
+                    current_output_equation += "lif_paper(" + input_equation;
+                } else if (output_node->node_type == IZHIKEVICH_NODE) {
+                    current_output_equation += "izhikevich(" + input_equation;
                 } else {
                     Log::fatal("ERROR: output_node not correct type");
                     exit(1);

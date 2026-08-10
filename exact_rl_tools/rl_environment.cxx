@@ -207,14 +207,23 @@ RLActionDecoder parse_action_decoder(const std::string& decoder, RLActionDecoder
     if (normalized == "continuous_tanh") {
         return RLActionDecoder::CONTINUOUS_TANH;
     }
+    if (normalized == "paper_spike_count") {
+        return RLActionDecoder::PAPER_SPIKE_COUNT;
+    }
 
-    Log::fatal("Unsupported --rl_action_decoder '%s'. Supported: discrete_argmax, continuous_tanh.\n", decoder.c_str());
+    Log::fatal(
+        "Unsupported --rl_action_decoder '%s'. Supported: discrete_argmax, continuous_tanh, paper_spike_count.\n",
+        decoder.c_str()
+    );
     exit(1);
 }
 
 std::string action_decoder_name(RLActionDecoder decoder) {
     if (decoder == RLActionDecoder::DISCRETE_ARGMAX) {
         return "discrete_argmax";
+    }
+    if (decoder == RLActionDecoder::PAPER_SPIKE_COUNT) {
+        return "paper_spike_count";
     }
     return "continuous_tanh";
 }

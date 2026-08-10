@@ -16,7 +16,8 @@ extern const string NODE_TYPES[] = {"simple",      "jordan",    "elman",  "UGRNN
                                     "delta",       "LSTM",      "ENARC",  "ENAS_DAG", "rdag",       "dnas",
                                     "sin",         "sum",       "cos",    "tanh",     "sigmoid",    "inverse",
                                     "multiply",    "sin_gp",    "cos_gp", "tanh_gp",  "sigmoid_gp", "inverse_gp",
-                                    "multiply_gp", "output_gp", "sum_gp", "input_gp", "lif"};
+                                    "multiply_gp", "output_gp", "sum_gp", "input_gp", "lif",        "lif_paper",
+                                    "izhikevich"};
 extern const unordered_map<string, int32_t> string_to_node_type = {
     {     "simple",      SIMPLE_NODE},
     {     "jordan",      JORDAN_NODE},
@@ -47,6 +48,8 @@ extern const unordered_map<string, int32_t> string_to_node_type = {
     {     "sum_gp",      SUM_NODE_GP},
     {   "input_gp",    INPUT_NODE_GP},
     {        "lif",         LIF_NODE},
+    {  "lif_paper",   LIF_PAPER_NODE},
+    { "izhikevich",  IZHIKEVICH_NODE},
 };
 
 extern const int32_t NUMBER_NODE_TYPES = string_to_node_type.size();

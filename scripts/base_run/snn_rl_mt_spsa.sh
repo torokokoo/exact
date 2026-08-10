@@ -10,6 +10,7 @@ mkdir -p "$exp_name"
 --rl_environment cartpole \
 --rl_episodes 3 \
 --rl_t_sim 5 \
+--rl_input_encoding direct \
 --rl_seed_hidden_nodes 4 \
 --rl_local_search spsa \
 --rl_local_search_iterations 3 \

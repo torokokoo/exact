@@ -60,6 +60,8 @@ int32_t node_type_from_string(string& node_type);
 #define SUM_NODE_GP      26
 #define INPUT_NODE_GP    27
 #define LIF_NODE         28
+#define LIF_PAPER_NODE   29
+#define IZHIKEVICH_NODE  30
 
 int32_t node_type_from_string(string& node_type);
 
