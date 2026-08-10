@@ -10,7 +10,7 @@ EXACT currently evolves RNN architectures (LSTM, GRU, MGU, UGRNN, Delta-RNN, etc
 
 **What's new:** LIF_Node class (3 evolvable parameters), surrogate gradient in backward pass, type registration, gradient test.
 
-A Python prototype already exists at `snn_examm/` (LIF nodes, synapses, evolution engine for RL). This C++ implementation ports the LIF neuron model while integrating with EXACT's BPTT training rather than RL-only evaluation.
+A Python prototype previously existed for early SNN experimentation. This C++ implementation ports the LIF neuron model while integrating with EXACT's BPTT training rather than RL-only evaluation.
 
 ---
 
@@ -66,7 +66,6 @@ A Python prototype already exists at `snn_examm/` (LIF nodes, synapses, evolutio
 
 ### Reference Files
 - `rnn/ugrnn_node.hxx` / `rnn/ugrnn_node.cxx` — closest pattern (gated cell, 6 weights, temporal state)
-- `snn_examm/genome/lif_node.py` — Python LIF dynamics reference
 
 ### Verification
 - Files compile in isolation (no undefined symbols from interface)

@@ -3,9 +3,7 @@
 EXACT currently has two practical SNN usage paths:
 
 1. `examm_mt` with `--possible_node_types lif`: LIF neurons inside the normal time-series EXAMM loop, trained with BPTT and a surrogate gradient.
-2. `snn_rl_mt`: LIF SNN policies evaluated by RL reward, with optional derivative-free local weight search (`none`, `perturb`, or `spsa`).
-
-There is also a Python `snn_examm/` package that mirrors the RL/evolution design for experimentation and tests. Prefer the C++ executables for runs that should match the main EXACT codebase.
+2. `snn_rl_mt`: SNN policies evaluated by RL reward. It supports the current EXACT `lif` neuron, plus paper-compatible `lif_paper` and `izhikevich` neurons for the small-encoding/spike-count path.
 
 ## 1. LIF Time-Series EXAMM with Surrogate Gradients
 
@@ -110,6 +108,7 @@ Direct command from `build_rl/`:
   --rl_environment cartpole \
   --rl_episodes 3 \
   --rl_t_sim 5 \
+  --rl_input_encoding direct \
   --rl_seed 1337 \
   --rl_seed_hidden_nodes 4 \
   --rl_local_search none \
@@ -134,13 +133,97 @@ Useful RL flags:
 
 - `--rl_episodes`: number of episodes averaged per genome.
 - `--rl_t_sim`: SNN timesteps per environment action. Higher values give spikes more time to accumulate before decoding an action.
+- `--rl_input_encoding`: required; use `direct` for the original EXACT path or `paper_small_signed` for the paper-compatible small encoding.
 - `--rl_max_steps`: optional episode cap. Defaults to the environment's cap.
 - `--rl_seed`: base seed; episode seeds are derived from it.
 - `--rl_seed_hidden_nodes`: number of hidden LIF nodes in the seed genome.
-- `--rl_action_decoder`: `discrete_argmax` or `continuous_tanh`; default depends on environment.
-- `--rl_observation_clip`: clips observations before current injection.
+- `--rl_action_decoder`: `discrete_argmax`, `continuous_tanh`, or `paper_spike_count`; default depends on environment.
+- `--rl_observation_clip`: clips observations for `direct` encoding. `paper_small_signed` uses the raw observation value, matching the paper code.
+- `--rl_paper_edge_weight_bound`: edge-weight clipping bound for paper-small genomes. Default is `10.0`; use `0` to disable clipping.
+- `--rl_paper_edge_weight_scale`: multiplies newly generated small-scale weights once before evaluation for paper-small genomes. Default is `1.0`.
+- `--rl_paper_direct_input_output`: `true` adds direct encoded-input to spiking-output edges for paper-small genomes. Default is `false`.
 - `--rl_write_trace`: writes `best_episode_trace.csv` by default.
-- `--rl_write_neuron_trace`: writes `best_neuron_trace.csv` by default for LIF current/membrane/spike analysis.
+- `--rl_write_neuron_trace`: writes `best_neuron_trace.csv` by default for spiking-node current/membrane/spike analysis.
+
+### Paper-Compatible CartPole Small Encoding
+
+Use this path when you want to mirror the paper's small encoding and output decoder. Each CartPole observation feature is duplicated into negative/positive input currents, using deterministic input weights sampled from `Uniform(110,150)` with `--rl_seed`. Encoded inputs are current/passthrough nodes; hidden and output policy nodes are spiking. The action is the output with the most spikes over exactly 50 SNN steps.
+
+LIF paper-compatible command:
+
+```bash
+./multithreaded/snn_rl_mt --number_threads 1 \
+  --rl_environment cartpole \
+  --rl_episodes 3 \
+  --rl_t_sim 50 \
+  --rl_input_encoding paper_small_signed \
+  --rl_action_decoder paper_spike_count \
+  --rl_seed 1337 \
+  --rl_seed_hidden_nodes 4 \
+  --rl_local_search none \
+  --number_islands 5 \
+  --island_size 5 \
+  --max_genomes 100 \
+  --num_mutations 2 \
+  --output_directory ../test_output/cartpole_lif_paper_small \
+  --possible_node_types lif_paper \
+  --std_message_level INFO \
+  --file_message_level INFO
+```
+
+Izhikevich command:
+
+```bash
+./multithreaded/snn_rl_mt --number_threads 1 \
+  --rl_environment cartpole \
+  --rl_episodes 3 \
+  --rl_t_sim 50 \
+  --rl_input_encoding paper_small_signed \
+  --rl_action_decoder paper_spike_count \
+  --rl_seed 1337 \
+  --rl_seed_hidden_nodes 4 \
+  --rl_local_search none \
+  --number_islands 5 \
+  --island_size 5 \
+  --max_genomes 100 \
+  --num_mutations 2 \
+  --output_directory ../test_output/cartpole_izhikevich_small \
+  --possible_node_types izhikevich \
+  --std_message_level INFO \
+  --file_message_level INFO
+```
+
+`paper_small_signed` requires `paper_spike_count`, and `paper_spike_count` requires a discrete-action environment with `--rl_t_sim 50`.
+
+Tie-debugging variant:
+
+```bash
+./multithreaded/snn_rl_mt --number_threads 4 \
+  --rl_environment cartpole \
+  --rl_episodes 3 \
+  --rl_t_sim 50 \
+  --rl_input_encoding paper_small_signed \
+  --rl_action_decoder paper_spike_count \
+  --rl_seed 1337 \
+  --rl_seed_hidden_nodes 4 \
+  --rl_local_search spsa \
+  --rl_local_search_iterations 3 \
+  --rl_local_search_step 0.02 \
+  --rl_local_search_perturbation 0.05 \
+  --rl_paper_edge_weight_bound 100 \
+  --rl_paper_edge_weight_scale 20 \
+  --rl_paper_direct_input_output true \
+  --number_islands 5 \
+  --island_size 5 \
+  --max_genomes 100 \
+  --num_mutations 2 \
+  --output_directory ../test_output/cartpole_lif_paper_direct_scaled \
+  --possible_node_types lif_paper \
+  --std_message_level INFO \
+  --file_message_level INFO
+```
+
+This is intentionally not the strict paper configuration. It tests whether larger edge magnitudes and direct encoded-input to output paths give the spike-count decoder enough asymmetric signal to break ties.
 
 ## 3. Experimental Derivative-Free Local Search: Perturb and SPSA
 
@@ -165,6 +248,7 @@ Direct command from `build_rl/`:
   --rl_environment cartpole \
   --rl_episodes 3 \
   --rl_t_sim 5 \
+  --rl_input_encoding direct \
   --rl_seed_hidden_nodes 4 \
   --rl_local_search spsa \
   --rl_local_search_iterations 3 \
@@ -193,36 +277,16 @@ Start with small values. Local search multiplies environment evaluations per gen
 
 `snn_rl_mt` writes:
 
-- `rl_fitness_log.csv`: official RL log for reward, translated fitness, environment, decoder, genome size, LIF count, recurrent count, evaluation time, and local-search statistics.
+- `rl_fitness_log.csv`: official RL log for reward, translated fitness, environment, input encoding, decoder, genome size, spiking-node counts, recurrent count, evaluation time, and local-search statistics.
 - `fitness_log.csv`: compatibility log emitted by EXAMM internals. It is useful for confirming insertion counts, but it should not be used as the RL analysis source.
 - `best_episode_trace.csv`: one rollout of the best genome with observations, raw outputs, decoded actions, reward, and termination flags.
-- `best_neuron_trace.csv`: one rollout of the best genome with per-LIF-neuron `input_current`, `membrane_potential`, `spike_output`, and `output_value` for each environment step and SNN substep.
+- `best_neuron_trace.csv`: one rollout of the best genome with per-spiking-neuron `input_current`, `membrane_potential`, `recovery_variable`, `spike_output`, and `output_value` for each environment step and SNN substep.
 - `completed`: empty sentinel file after clean completion.
 - Standard EXACT genome artifacts, depending on `--save_genome_option`.
 
 For RL logs, higher `avg_reward` is better, while lower `fitness` is better because `fitness = -avg_reward`.
 
-## 5. Python SNN-EXAMM Reference Path
-
-The `snn_examm/` package is a Python implementation used for experiments and tests. It uses Gym/Gymnasium environments, direct current injection for observations, spike-count/action decoding for discrete actions, and reward maximization.
-
-Example:
-
-```bash
-python3 -m snn_examm \
-  --env_name CartPole-v1 \
-  --n_eval_episodes 5 \
-  --t_sim 15 \
-  --number_islands 10 \
-  --island_size 10 \
-  --max_genomes 2000 \
-  --number_threads 4 \
-  --output_directory snn_output
-```
-
-This path writes `evolution_stats.json`. It is useful for quick algorithm work, but the C++ `snn_rl_mt` path is the one integrated with the main EXACT executable structure and output conventions.
-
-## 6. Which Path Should I Use?
+## 5. Which Path Should I Use?
 
 Use vanilla EXAMM when the goal is standard time-series forecasting with the original memory-cell set.
 
