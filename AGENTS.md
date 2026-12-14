@@ -80,6 +80,10 @@ python3 scripts/session_log.py add --trigger milestone \
 
 If the user asks to "log this session so far", create a manual entry with `--trigger manual`. If milestone logging was missed during the day, run `python3 scripts/session_log.py daily --date today` before stopping. The log should capture human-readable reasoning and verification notes; exact code reconstruction should rely on Git history rather than full patch snapshots.
 
+## CartPole SNN comparison
+
+For the Loyola-Jara and Schuman CartPole experiments, use [the experiment matrix and results ledger](docs/cartpole_snn_comparison.md). Update the ledger as validation, pilots, and training runs produce results; retain their protocol and artifact paths.
+
 ## Architecture
 
 Libraries are built first and linked by executables:

@@ -95,6 +95,7 @@ void LIF_Paper_Node::input_fired(int32_t time, double incoming_output) {
                 / LIF_PAPER_TAU;
     double v = v_prev + dv;
 
+    pre_reset_potential[time] = v;
     if (v >= LIF_PAPER_THRESHOLD) {
         spike_output[time] = 1.0;
         membrane_potential[time] = LIF_PAPER_RESET;
@@ -160,6 +161,7 @@ void LIF_Paper_Node::get_gradients(vector<double>& gradients) {
 void LIF_Paper_Node::reset(int32_t _series_length) {
     series_length = _series_length;
 
+    pre_reset_potential.assign(series_length, 0.0);
     membrane_potential.assign(series_length, LIF_PAPER_V_INIT);
     spike_output.assign(series_length, 0.0);
     excitatory_conductance.assign(series_length, 0.0);
@@ -176,6 +178,7 @@ void LIF_Paper_Node::reset(int32_t _series_length) {
 }
 
 void LIF_Paper_Node::copy_base_state(LIF_Paper_Node* n) const {
+    n->pre_reset_potential = pre_reset_potential;
     n->membrane_potential = membrane_potential;
     n->spike_output = spike_output;
     n->excitatory_conductance = excitatory_conductance;

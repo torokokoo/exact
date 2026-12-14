@@ -42,6 +42,7 @@ class EXAMM {
     map<string, int32_t> generated_from_map;
 
     minstd_rand0 generator;
+    bool deterministic_genome_seeds = false;
     uniform_real_distribution<double> rng_0_1;
     uniform_real_distribution<double> rng_crossover_weight;
 
@@ -104,7 +105,7 @@ class EXAMM {
         string _output_directory, string _save_genome_option, bool _generate_op_log, bool _generate_visualization_json,
         int32_t _growth_phase_genomes, int32_t _reduction_phase_genomes, int32_t _genome_size_log,
         int32_t _is_harada_selection, double _harada_selection_ratio, int32_t _is_sweet,
-        vector<string> _possible_node_type_strings = {}
+        vector<string> _possible_node_type_strings = {}, int64_t evolution_seed = -1
     );
 
     ~EXAMM();
@@ -147,6 +148,7 @@ class EXAMM {
 
     void save_visualization_json(RNN_Genome* genome, string genome_name);
     void save_genome(RNN_Genome* genome, string genome_name);
+    void save_final_population();
     void add_evaluating_genome(RNN_Genome* genome);
     void remove_evaluating_genome(RNN_Genome* genome);
 

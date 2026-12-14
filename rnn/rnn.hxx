@@ -81,6 +81,7 @@ class RNN {
         const vector<vector<double> >& series_data, const vector<vector<double> >& expected_outputs, bool usng_dropout,
         double dropout_probability
     );
+    vector<vector<double>> get_output_membrane_potentials() const;
     void get_snn_node_traces(int32_t env_step, vector<RNNNodeTraceRow>& trace_rows) const;
     void get_lif_node_traces(int32_t env_step, vector<RNNNodeTraceRow>& trace_rows) const;
 

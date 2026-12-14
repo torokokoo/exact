@@ -57,7 +57,7 @@ EXAMM::EXAMM(
     string _output_directory, string _save_genome_option, bool _generate_op_log, bool _generate_visualization_json,
     int32_t _growth_phase_genomes, int32_t _reduction_phase_genomes, int32_t _genome_size_log,
     int32_t _is_harada_selection, double _harada_selection_ratio, int32_t _is_sweet,
-    vector<string> _possible_node_type_strings
+    vector<string> _possible_node_type_strings, int64_t evolution_seed
 )
     : island_size(_island_size),
       number_islands(_number_islands),
@@ -77,7 +77,8 @@ EXAMM::EXAMM(
     edge_innovation_count = 0;
     node_innovation_count = 0;
 
-    int32_t seed = std::chrono::system_clock::now().time_since_epoch().count();
+    int32_t seed = evolution_seed >= 0 ? evolution_seed : std::chrono::system_clock::now().time_since_epoch().count();
+    deterministic_genome_seeds = evolution_seed >= 0;
     generator = minstd_rand0(seed);
     rng_0_1 = uniform_real_distribution<double>(0.0, 1.0);
     rng_crossover_weight = uniform_real_distribution<double>(-0.5, 1.5);
@@ -489,6 +490,16 @@ void EXAMM::save_genome(RNN_Genome* genome, string genome_name = "rnn_genome") {
     save_visualization_json(genome, "rnn_genome");
 }
 
+void EXAMM::save_final_population() {
+    RNN_Genome* best = speciation_strategy->get_global_best_genome();
+    if (best != nullptr) {
+        save_genome(best, "global_best_genome");
+        if (save_genome_option == "entire_population") {
+            speciation_strategy->save_entire_population(output_directory);
+        }
+    }
+}
+
 RNN_Genome* EXAMM::generate_genome() {
     if ((max_genomes > 0 && speciation_strategy->get_evaluated_genomes() > max_genomes)
         || (max_wallclock_seconds > 0
@@ -604,6 +615,9 @@ int32_t EXAMM::get_random_node_type() {
 }
 
 void EXAMM::mutate(int32_t max_mutations, RNN_Genome* g) {
+    if (deterministic_genome_seeds) {
+        g->set_random_seed(generator());
+    }
     if (growth_phase_genomes > 0 && reduction_phase_genomes > 0) {
         if (((speciation_strategy->get_generated_genomes() - 1) % (growth_phase_genomes + reduction_phase_genomes))
             < growth_phase_genomes) {
@@ -1236,6 +1250,9 @@ RNN_Genome* EXAMM::crossover(RNN_Genome* p1, RNN_Genome* p2) {
     sort(child_recurrent_edges.begin(), child_recurrent_edges.end(), sort_RNN_Recurrent_Edges_by_depth());
 
     RNN_Genome* child = new RNN_Genome(child_nodes, child_edges, child_recurrent_edges, weight_rules);
+    if (deterministic_genome_seeds) {
+        child->set_random_seed(generator());
+    }
     genome_property->set_genome_properties(child);
     // child->set_parameter_names(input_parameter_names, output_parameter_names);
     // child->set_normalize_bounds(normalize_type, normalize_mins, normalize_maxs, normalize_avgs, normalize_std_devs);

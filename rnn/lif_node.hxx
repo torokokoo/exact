@@ -31,6 +31,7 @@ class LIF_Node : public RNN_Node_Interface {
 
    public:
     LIF_Node(int32_t _innovation_number, int32_t _type, double _depth);
+    LIF_Node(int32_t innovation, int32_t layer, double depth, string name);
     ~LIF_Node();
 
     void initialize_lamarckian(

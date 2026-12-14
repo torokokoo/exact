@@ -39,12 +39,41 @@ RLLocalSearchOptions local_search_options;
 RLEnvironmentSpec rl_spec;
 int32_t number_threads = 1;
 int32_t evaluated_genomes = 0;
+int32_t dispatched_genomes = 0;
+int32_t candidate_budget = 0;
+int32_t evolution_seed = 0;
 int32_t rl_seed_hidden_nodes = 4;
 bool rl_write_trace = true;
 bool rl_write_neuron_trace = true;
 double global_best_reward = -1.0e300;
 
 void write_rl_log_header() {
+    ofstream config(output_directory + "/snn_coding_config.txt");
+    config.precision(17);
+    config << "input_encoding=" << rl_input_encoding_name(rl_options.input_encoding)
+           << "\ndecoder=" << action_decoder_name(rl_options.action_decoder) << "\nseed=" << rl_options.seed
+           << "\nevolution_seed=" << evolution_seed << "\ncandidate_budget=" << candidate_budget
+           << "\nthreads=" << number_threads
+           << "\nt_sim=" << rl_options.t_sim << "\nstep_ms=1\nbins=" << rl_options.coding.bins
+           << "\nmax_spikes=" << rl_options.coding.max_spikes
+           << "\noutputs_per_action=" << rl_options.coding.outputs_per_action
+           << "\ninput_threshold=" << rl_options.coding.input_threshold << "\ninput_tau=" << rl_options.coding.input_tau
+           << "\nlarge_current="
+           << (rl_options.coding.large_current > 0 ? rl_options.coding.large_current
+                                                   : (rl_options.input_node_type == IZHIKEVICH_NODE ? 20 : 75))
+           << "\n";
+    auto write_values = [&](const string& key, const vector<double>& values) {
+        config << key << "=";
+        for (double v : values) {
+            config << v << " ";
+        }
+        config << "\n";
+    };
+    write_values("observation_min", rl_options.coding.observation_min);
+    write_values("observation_max", rl_options.coding.observation_max);
+    write_values("large_centers", rl_options.coding.large_centers);
+    write_values("large_half_widths", rl_options.coding.large_half_widths);
+    write_values("signed_input_weights", rl_options.paper_input_weights);
     rl_log_file.open(output_directory + "/rl_fitness_log.csv");
     rl_log_file << "evaluated_genomes,generation_id,thread_id,env,decoder,seed,episodes,avg_reward,"
                    "input_encoding,input_weight_min,input_weight_max,paper_edge_weight_bound,paper_edge_weight_scale,"
@@ -87,7 +116,13 @@ void snn_rl_thread(int32_t id) {
     while (true) {
         examm_mutex.lock();
         Log::set_id("main");
-        RNN_Genome* genome = examm->generate_genome();
+        RNN_Genome* genome = nullptr;
+        if (candidate_budget <= 0 || dispatched_genomes < candidate_budget) {
+            genome = examm->generate_genome();
+            if (genome != nullptr) {
+                ++dispatched_genomes;
+            }
+        }
         examm_mutex.unlock();
 
         if (genome == NULL) {
@@ -140,8 +175,7 @@ void write_best_episode_trace(RNN_Genome* genome) {
     for (const auto& name : rl_spec.action_names) {
         trace << ",raw_" << name;
     }
-    if (rl_options.action_decoder == RLActionDecoder::DISCRETE_ARGMAX
-        || rl_options.action_decoder == RLActionDecoder::PAPER_SPIKE_COUNT) {
+    if (rl_options.action_decoder == RLActionDecoder::DISCRETE_ARGMAX || is_spike_decoder(rl_options.action_decoder)) {
         trace << ",decoded_action";
     } else {
         for (const auto& name : rl_spec.action_names) {
@@ -228,6 +262,12 @@ int main(int argc, char** argv) {
     get_argument(arguments, "--rl_t_sim", false, rl_options.t_sim);
     get_argument(arguments, "--rl_max_steps", false, rl_options.max_steps);
     get_argument(arguments, "--rl_seed", false, rl_options.seed);
+    evolution_seed = rl_options.seed;
+    get_argument(arguments, "--rl_evolution_seed", false, evolution_seed);
+    if (evolution_seed < 0) {
+        Log::fatal("--rl_evolution_seed must be nonnegative.\n");
+        exit(1);
+    }
     get_bool_argument("--rl_write_trace", rl_write_trace);
     get_bool_argument("--rl_write_neuron_trace", rl_write_neuron_trace);
     get_argument(arguments, "--rl_seed_hidden_nodes", false, rl_seed_hidden_nodes);
@@ -237,7 +277,11 @@ int main(int argc, char** argv) {
     get_bool_argument("--rl_paper_direct_input_output", rl_options.paper_direct_input_output);
     string input_encoding;
     if (!get_argument(arguments, "--rl_input_encoding", false, input_encoding)) {
-        Log::fatal("--rl_input_encoding is required. Supported: direct, paper_small_signed.\n");
+        Log::fatal(
+            "--rl_input_encoding is required. Use direct, loyola_signed_current, loyola_interval_single_spike, "
+            "loyola_temporal_latency, schuman_binning_spike_train, loyola_large_single_spike, "
+            "loyola_large_multi_spike, esser_stochastic_rate, or cramer_inverse_latency.\n"
+        );
         exit(1);
     }
     rl_options.input_encoding = parse_rl_input_encoding(input_encoding);
@@ -257,20 +301,32 @@ int main(int argc, char** argv) {
     rl_spec = get_rl_environment_spec(rl_options.environment_name);
     rl_options.environment_name = rl_spec.name;
     rl_options.action_decoder = parse_action_decoder(action_decoder, rl_spec.default_decoder);
-    if (rl_options.input_encoding == RLInputEncoding::PAPER_SMALL_SIGNED
-        && rl_options.action_decoder != RLActionDecoder::PAPER_SPIKE_COUNT) {
-        Log::fatal("--rl_input_encoding paper_small_signed requires --rl_action_decoder paper_spike_count.\n");
+    auto& coding = rl_options.coding;
+    get_argument(arguments, "--rl_encoding_bins", false, coding.bins);
+    get_argument(arguments, "--rl_encoding_max_spikes", false, coding.max_spikes);
+    get_argument(arguments, "--rl_outputs_per_action", false, coding.outputs_per_action);
+    get_argument(arguments, "--rl_input_threshold", false, coding.input_threshold);
+    get_argument(arguments, "--rl_input_tau", false, coding.input_tau);
+    get_argument(arguments, "--rl_large_current", false, coding.large_current);
+    get_argument_vector(arguments, "--rl_observation_min", false, coding.observation_min);
+    get_argument_vector(arguments, "--rl_observation_max", false, coding.observation_max);
+    get_argument_vector(arguments, "--rl_large_centers", false, coding.large_centers);
+    get_argument_vector(arguments, "--rl_large_half_widths", false, coding.large_half_widths);
+    vector<double> large_means, large_stddevs, large_widths;
+    get_argument_vector(arguments, "--rl_large_mean", false, large_means);
+    get_argument_vector(arguments, "--rl_large_stddev", false, large_stddevs);
+    get_argument_vector(arguments, "--rl_large_half_width", false, large_widths);
+    if (!large_means.empty() || !large_stddevs.empty() || !large_widths.empty()) {
+        generate_snn_large_intervals(coding, large_means, large_stddevs, large_widths, rl_options.seed);
+    }
+    validate_snn_coding(rl_options.input_encoding, coding, rl_spec.observation_names.size(), rl_options.t_sim);
+    if (is_spike_decoder(rl_options.action_decoder) && rl_spec.default_decoder != RLActionDecoder::DISCRETE_ARGMAX) {
+        Log::fatal("SNN discrete decoders require a discrete-action environment.\n");
         exit(1);
     }
-    if (rl_options.action_decoder == RLActionDecoder::PAPER_SPIKE_COUNT) {
-        if (rl_spec.default_decoder != RLActionDecoder::DISCRETE_ARGMAX) {
-            Log::fatal("--rl_action_decoder paper_spike_count requires a discrete-action environment.\n");
-            exit(1);
-        }
-        if (rl_options.t_sim != 50) {
-            Log::fatal("--rl_action_decoder paper_spike_count requires --rl_t_sim 50.\n");
-            exit(1);
-        }
+    if (!is_spike_decoder(rl_options.action_decoder) && coding.outputs_per_action != 1) {
+        Log::fatal("Output populations require an SNN discrete decoder.\n");
+        exit(1);
     }
 
     if (possible_node_type_strings.size() == 0) {
@@ -279,6 +335,18 @@ int main(int argc, char** argv) {
     }
     string seed_node_type_string = possible_node_type_strings[0];
     int32_t seed_node_type = node_type_from_string(seed_node_type_string);
+    rl_options.input_node_type = seed_node_type;
+    if (is_spike_decoder(rl_options.action_decoder)
+        || rl_options.input_encoding == RLInputEncoding::LOYOLA_LARGE_MULTI_SPIKE) {
+        if (seed_node_type != LIF_NODE && seed_node_type != LIF_PAPER_NODE && seed_node_type != IZHIKEVICH_NODE) {
+            Log::fatal("SNN readouts require lif, lif_paper or izhikevich output nodes.\n");
+            exit(1);
+        }
+    }
+    if (rl_options.input_encoding == RLInputEncoding::LOYOLA_LARGE_MULTI_SPIKE && seed_node_type == LIF_NODE) {
+        Log::fatal("Large current encoding requires lif_paper or izhikevich input neurons.\n");
+        exit(1);
+    }
     if (rl_options.input_encoding == RLInputEncoding::PAPER_SMALL_SIGNED) {
         if (possible_node_type_strings.size() != 1) {
             Log::fatal(
@@ -333,6 +401,7 @@ int main(int argc, char** argv) {
 
     RNN_Genome* seed_genome =
         create_rl_seed_genome(rl_spec, rl_seed_hidden_nodes, weight_rules, rl_options, seed_node_type);
+    seed_genome->set_random_seed(evolution_seed);
     apply_rl_paper_genome_settings(seed_genome, rl_options, false);
     seed_genome->initialize_randomly();
     apply_rl_paper_genome_settings(seed_genome, rl_options, true);
@@ -346,7 +415,9 @@ int main(int argc, char** argv) {
 
     GenomeProperty* genome_property = new GenomeProperty();
     genome_property->generate_genome_property_from_arguments(arguments);
-    genome_property->set_parameter_names(get_rl_encoded_observation_names(rl_spec, rl_options), rl_spec.action_names);
+    genome_property->set_parameter_names(
+        get_rl_encoded_observation_names(rl_spec, rl_options), seed_genome->get_output_parameter_names()
+    );
 
     int32_t island_size;
     int32_t number_islands;
@@ -365,6 +436,7 @@ int main(int argc, char** argv) {
     get_argument(arguments, "--island_size", true, island_size);
     get_argument(arguments, "--number_islands", true, number_islands);
     get_argument(arguments, "--max_genomes", false, max_genomes);
+    candidate_budget = max_genomes;
     get_argument(arguments, "--max_wallclock_seconds", false, max_wallclock_seconds);
     get_argument(arguments, "--save_genome_option", false, save_genome_option);
     get_argument(arguments, "--growth_phase_genomes", false, growth_phase_genomes);
@@ -377,10 +449,10 @@ int main(int argc, char** argv) {
     get_argument(arguments, "--generate_visualization_json", false, generate_visualization_json);
 
     examm = new EXAMM(
-        island_size, number_islands, max_genomes, max_wallclock_seconds, speciation_strategy, weight_rules,
+        island_size, number_islands, 0, max_wallclock_seconds, speciation_strategy, weight_rules,
         genome_property, output_directory, save_genome_option, generate_op_log, generate_visualization_json,
         growth_phase_genomes, reduction_phase_genomes, genome_size_log, is_harada_selection, harada_selection_ratio,
-        is_sweet, possible_node_type_strings
+        is_sweet, possible_node_type_strings, evolution_seed
     );
 
     write_rl_log_header();
@@ -393,6 +465,8 @@ int main(int argc, char** argv) {
     for (int32_t i = 0; i < number_threads; i++) {
         threads[i].join();
     }
+
+    examm->save_final_population();
 
     if (rl_write_trace) {
         write_best_episode_trace(examm->get_best_genome());

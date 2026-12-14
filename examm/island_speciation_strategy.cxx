@@ -300,6 +300,7 @@ RNN_Genome* IslandSpeciationStrategy::generate_for_initializing_island(
     if (current_island->size() == 0) {
         Log::info("Island %d: starting island with minimal genome\n", generation_island);
         new_genome = seed_genome->copy();
+        new_genome->set_random_seed(generator());
         new_genome->initialize_randomly();
 
         bool stir_seed_genome = false;

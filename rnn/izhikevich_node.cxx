@@ -100,6 +100,7 @@ void Izhikevich_Node::input_fired(int32_t time, double incoming_output) {
     double v = v_prev + dv;
     double u = u_prev + du;
 
+    pre_reset_potential[time] = v;
     if (v >= IZHIKEVICH_THRESHOLD) {
         spike_output[time] = 1.0;
         membrane_potential[time] = IZHIKEVICH_C;
@@ -171,6 +172,7 @@ void Izhikevich_Node::get_gradients(vector<double>& gradients) {
 void Izhikevich_Node::reset(int32_t _series_length) {
     series_length = _series_length;
 
+    pre_reset_potential.assign(series_length, 0.0);
     membrane_potential.assign(series_length, IZHIKEVICH_V_INIT);
     recovery_variable.assign(series_length, IZHIKEVICH_U_INIT);
     spike_output.assign(series_length, 0.0);
@@ -188,6 +190,7 @@ void Izhikevich_Node::reset(int32_t _series_length) {
 }
 
 void Izhikevich_Node::copy_base_state(Izhikevich_Node* n) const {
+    n->pre_reset_potential = pre_reset_potential;
     n->membrane_potential = membrane_potential;
     n->recovery_variable = recovery_variable;
     n->spike_output = spike_output;

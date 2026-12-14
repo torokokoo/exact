@@ -7,13 +7,9 @@
 #include <vector>
 
 #include "exact_rl_tools/rl_environment.hxx"
+#include "exact_rl_tools/snn_coding.hxx"
 #include "rnn/rnn_genome.hxx"
 #include "weights/weight_rules.hxx"
-
-enum class RLInputEncoding {
-    DIRECT,
-    PAPER_SMALL_SIGNED,
-};
 
 struct RLEvaluationOptions {
     std::string environment_name = "cartpole";
@@ -23,6 +19,8 @@ struct RLEvaluationOptions {
     int32_t seed = 1337;
     RLActionDecoder action_decoder = RLActionDecoder::DISCRETE_ARGMAX;
     RLInputEncoding input_encoding = RLInputEncoding::DIRECT;
+    SNNCodingOptions coding;
+    int32_t input_node_type = LIF_PAPER_NODE;
     double observation_clip = 10.0;
     double paper_input_weight_min = 110.0;
     double paper_input_weight_max = 150.0;

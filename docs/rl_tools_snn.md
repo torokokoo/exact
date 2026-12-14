@@ -1,6 +1,6 @@
 # rl-tools SNN-EXAMM Integration
 
-`multithreaded/snn_rl_mt` evolves SNN policies with EXACT's island evolution while using rl-tools-style native RL environments for evaluation. It supports the original EXACT LIF node, plus paper-compatible LIF and Izhikevich nodes for signed-small encoding experiments.
+`multithreaded/snn_rl_mt` evolves SNN policies with EXACT's island evolution while using rl-tools-style native RL environments for evaluation. Its author-named encoding, decoding and neuron paths are adaptations inspired by the cited work, not full reproductions; see [the coding catalog](snn_coding.md) and [Loyola comparison](validation/cartpole_loyola.md).
 
 For Week 7, the supported reproducible prototype is CartPole through `scripts/base_run/snn_rl_cartpole_mt.sh`. Pendulum and SPSA are kept as experimental extensions and are not part of the Week 7 acceptance criteria.
 
@@ -55,9 +55,11 @@ Equivalent direct command from `build_rl/`:
   --possible_node_types lif
 ```
 
-## Paper-Compatible CartPole Commands
+## CartPole Small-Encoding Adaptation
 
-These commands reproduce the paper-style mechanics for RL: two signed input currents per observation, input current scaled by deterministic feature weights sampled from `[110, 150]`, one spiking output neuron per action, and action selection by spike count over 50 simulation steps.
+The input currents are passed through rather than injected into spiking input neurons, as explained in the [Loyola reference comparison](validation/cartpole_loyola.md). These commands are not a verified reproduction of the paper.
+
+These commands implement an adaptation with two signed input currents per observation, input current scaled by deterministic feature weights sampled from `[110, 150]`, one spiking output neuron per action, and action selection by spike count over 50 simulation steps.
 
 ```bash
 ./multithreaded/snn_rl_mt --number_threads 1 \
@@ -97,7 +99,7 @@ These commands reproduce the paper-style mechanics for RL: two signed input curr
 
 ### Experimental Tie-Breaking Probe
 
-The strict paper-compatible route keeps EXACT's historical edge clipping at `[-10, 10]` and routes input through hidden nodes first. When debugging spike-count ties, use these explicit experimental knobs to test whether the issue is insufficient synaptic drive rather than the decoder itself:
+The default small-encoding adaptation keeps EXACT's historical edge clipping at `[-10, 10]` and routes input through hidden nodes first. When debugging spike-count ties, use these explicit experimental knobs to test whether the issue is insufficient synaptic drive rather than the decoder itself:
 
 ```bash
 ./multithreaded/snn_rl_mt --number_threads 4 \
@@ -155,11 +157,12 @@ cmake --build build_rl --target snn_rl_mt test_rl_tools_environments rl_tools_pe
 | `--rl_environment` | `cartpole` | Environment to evaluate. |
 | `--rl_episodes` | `3` | Episodes per genome evaluation. |
 | `--rl_t_sim` | `5` | SNN timesteps per environment action. |
-| `--rl_input_encoding` | Required | `direct` or `paper_small_signed`. |
+| `--rl_input_encoding` | Required | See [SNN encoding methods](snn_coding.md); historical aliases remain supported. |
 | `--rl_max_steps` | Environment default | Episode cap. |
 | `--rl_seed` | `1337` | Base seed; episode seed is `seed + episode`. |
+| `--rl_evolution_seed` | `--rl_seed` | Seed for the initial genome and evolution. A single worker is needed to reproduce the order of asynchronous evolution. |
 | `--rl_seed_hidden_nodes` | `4` | Hidden nodes in the initial seed genome. |
-| `--rl_action_decoder` | Environment default | `discrete_argmax`, `continuous_tanh`, or `paper_spike_count`. |
+| `--rl_action_decoder` | Environment default | `discrete_argmax`, `continuous_tanh`, `loyola_spike_count`, `loyola_first_spike`, or `cramer_max_membrane_potential` (`paper_spike_count` remains an alias). |
 | `--rl_observation_clip` | `10.0` | Clips observations for `direct` encoding. `paper_small_signed` uses the raw observation value, matching the paper code. |
 | `--rl_paper_edge_weight_bound` | `10.0` | Edge-weight clipping bound for paper-small genomes. Use `0` to disable clipping. |
 | `--rl_paper_edge_weight_scale` | `1.0` | Multiplies newly generated small-scale weights once before evaluation for paper-small genomes. |
@@ -171,7 +174,7 @@ cmake --build build_rl --target snn_rl_mt test_rl_tools_environments rl_tools_pe
 | `--rl_local_search_perturbation` | `0.10` | Perturbation size for random search and SPSA plus/minus probes. |
 | `--rl_local_search_seed` | `--rl_seed` | Seed for local-search perturbations. |
 
-`paper_small_signed` requires `paper_spike_count`, and `paper_spike_count` requires a discrete-action environment with `--rl_t_sim 50`. EXACT stores lower numeric fitness as better, so RL reward is recorded as `fitness = -average_reward`. The original reward is logged separately.
+Author-named decoders require discrete actions; simulation windows are configurable. See [all SNN encodings and decodings](snn_coding.md) for canonical names, aliases, normalization, populations and compatibility. EXACT stores lower numeric fitness as better, so RL reward is recorded as `fitness = -average_reward`. The original reward is logged separately.
 
 ## Experimental Weight Local Search / SPSA
 

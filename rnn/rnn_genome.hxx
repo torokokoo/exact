@@ -183,6 +183,7 @@ class RNN_Genome {
 
     double get_avg_edge_weight();
     void initialize_randomly();
+    void set_random_seed(uint32_t seed) { generator.seed(seed); }
     void initialize_xavier(RNN_Node_Interface* n);
     void initialize_kaiming(RNN_Node_Interface* n);
     void initialize_gp(RNN_Node_Interface* n);

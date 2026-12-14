@@ -3,7 +3,7 @@
 EXACT currently has two practical SNN usage paths:
 
 1. `examm_mt` with `--possible_node_types lif`: LIF neurons inside the normal time-series EXAMM loop, trained with BPTT and a surrogate gradient.
-2. `snn_rl_mt`: SNN policies evaluated by RL reward. It supports the current EXACT `lif` neuron, plus paper-compatible `lif_paper` and `izhikevich` neurons for the small-encoding/spike-count path.
+2. `snn_rl_mt`: SNN policies evaluated by RL reward. It supports the current EXACT `lif` neuron, plus `lif_paper` and `izhikevich` implementations inspired by the literature. Author-named neurons, encoders and decoders are adaptations; see [the coding catalog](snn_coding.md).
 
 ## 1. LIF Time-Series EXAMM with Surrogate Gradients
 
@@ -133,11 +133,11 @@ Useful RL flags:
 
 - `--rl_episodes`: number of episodes averaged per genome.
 - `--rl_t_sim`: SNN timesteps per environment action. Higher values give spikes more time to accumulate before decoding an action.
-- `--rl_input_encoding`: required; use `direct` for the original EXACT path or `paper_small_signed` for the paper-compatible small encoding.
+- `--rl_input_encoding`: required; see [all SNN encoding methods](snn_coding.md); `paper_small_signed` remains an alias for `loyola_signed_current`.
 - `--rl_max_steps`: optional episode cap. Defaults to the environment's cap.
 - `--rl_seed`: base seed; episode seeds are derived from it.
 - `--rl_seed_hidden_nodes`: number of hidden LIF nodes in the seed genome.
-- `--rl_action_decoder`: `discrete_argmax`, `continuous_tanh`, or `paper_spike_count`; default depends on environment.
+- `--rl_action_decoder`: `discrete_argmax`, `continuous_tanh`, `loyola_spike_count`, `loyola_first_spike`, or `cramer_max_membrane_potential` (`paper_spike_count` remains an alias); default depends on environment.
 - `--rl_observation_clip`: clips observations for `direct` encoding. `paper_small_signed` uses the raw observation value, matching the paper code.
 - `--rl_paper_edge_weight_bound`: edge-weight clipping bound for paper-small genomes. Default is `10.0`; use `0` to disable clipping.
 - `--rl_paper_edge_weight_scale`: multiplies newly generated small-scale weights once before evaluation for paper-small genomes. Default is `1.0`.
@@ -145,11 +145,13 @@ Useful RL flags:
 - `--rl_write_trace`: writes `best_episode_trace.csv` by default.
 - `--rl_write_neuron_trace`: writes `best_neuron_trace.csv` by default for spiking-node current/membrane/spike analysis.
 
-### Paper-Compatible CartPole Small Encoding
+### CartPole Small-Encoding Adaptation
 
-Use this path when you want to mirror the paper's small encoding and output decoder. Each CartPole observation feature is duplicated into negative/positive input currents, using deterministic input weights sampled from `Uniform(110,150)` with `--rl_seed`. Encoded inputs are current/passthrough nodes; hidden and output policy nodes are spiking. The action is the output with the most spikes over exactly 50 SNN steps.
+The current small-encoding route uses passthrough inputs. A subsequent [comparison against a pinned Loyola reference](validation/cartpole_loyola.md) found that its input channels are spiking neurons, so this route is an adaptation and is not yet a verified reproduction.
 
-LIF paper-compatible command:
+This adaptation duplicates each CartPole observation feature into negative/positive input currents, using deterministic input weights sampled from `Uniform(110,150)` with `--rl_seed`. Encoded inputs are current/passthrough nodes; hidden and output policy nodes are spiking. The action is the output with the most spikes over exactly 50 SNN steps.
+
+LIF adaptation command:
 
 ```bash
 ./multithreaded/snn_rl_mt --number_threads 1 \
@@ -193,7 +195,7 @@ Izhikevich command:
   --file_message_level INFO
 ```
 
-`paper_small_signed` requires `paper_spike_count`, and `paper_spike_count` requires a discrete-action environment with `--rl_t_sim 50`.
+Author-named decoders require discrete actions; simulation windows are configurable. See [all SNN encodings and decodings](snn_coding.md) for canonical names, aliases, normalization, populations and compatibility.
 
 Tie-debugging variant:
 
@@ -223,7 +225,7 @@ Tie-debugging variant:
   --file_message_level INFO
 ```
 
-This is intentionally not the strict paper configuration. It tests whether larger edge magnitudes and direct encoded-input to output paths give the spike-count decoder enough asymmetric signal to break ties.
+This experimental variant tests whether larger edge magnitudes and direct encoded-input to output paths give the spike-count decoder enough asymmetric signal to break ties.
 
 ## 3. Experimental Derivative-Free Local Search: Perturb and SPSA
 

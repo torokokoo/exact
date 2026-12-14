@@ -3460,7 +3460,11 @@ RNN_Node_Interface* RNN_Genome::read_node_from_stream(istream& bin_istream) {
     } else if (node_type == SUM_NODE_GP) {
         node = new SUM_Node_GP(innovation_number, layer_type, depth);
     } else if (node_type == LIF_NODE) {
-        node = new LIF_Node(innovation_number, layer_type, depth);
+        if (layer_type == HIDDEN_LAYER) {
+            node = new LIF_Node(innovation_number, layer_type, depth);
+        } else {
+            node = new LIF_Node(innovation_number, layer_type, depth, parameter_name);
+        }
     } else if (node_type == LIF_PAPER_NODE) {
         if (layer_type == HIDDEN_LAYER) {
             node = new LIF_Paper_Node(innovation_number, layer_type, depth);

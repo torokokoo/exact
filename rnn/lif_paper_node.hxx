@@ -20,6 +20,7 @@ using std::vector;
 class LIF_Paper_Node : public RNN_Node_Interface {
    private:
     vector<double> membrane_potential;
+    vector<double> pre_reset_potential;
     vector<double> spike_output;
     vector<double> excitatory_conductance;
     vector<double> inhibitory_conductance;
@@ -47,6 +48,9 @@ class LIF_Paper_Node : public RNN_Node_Interface {
     int32_t get_number_weights() const;
 
     double get_membrane_potential(int32_t time) const;
+    double get_pre_reset_potential(int32_t time) const {
+        return pre_reset_potential[time];
+    }
     double get_spike_output(int32_t time) const;
 
     void get_weights(vector<double>& parameters) const;

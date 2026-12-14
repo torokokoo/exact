@@ -1,6 +1,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <iomanip>
 #include <memory>
 #include <random>
 #include <string>
@@ -290,7 +291,27 @@ void test_configurable_edge_weight_bound() {
     delete scaled_genome;
 }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 2 && string(argv[1]) == "--cartpole-trace") {
+        cout << std::setprecision(17);
+        for (int seed : {7, 42, 1337}) {
+            auto env = make_rl_environment("cartpole");
+            auto state = env->reset(seed);
+            cout << "reset," << seed;
+            for (double value : state) cout << "," << value;
+            cout << "\n";
+            for (int step = 0; step < 500; ++step) {
+                int action = seed == 7 ? 0 : (state[2] + 0.25 * state[3] > 0 ? 1 : 0);
+                auto result = env->step({double(action)});
+                cout << "step," << action << "," << result.reward << "," << result.terminated;
+                for (double value : result.observation) cout << "," << value;
+                cout << "\n";
+                state = result.observation;
+                if (result.terminated) break;
+            }
+        }
+        return 0;
+    }
     cout << "test_specs\n";
     cout.flush();
     test_specs();

@@ -1,3 +1,4 @@
+#include <stdexcept>
 #include <algorithm>
 using std::sort;
 using std::upper_bound;
@@ -809,3 +810,22 @@ RNN* RNN::copy() {
     return new RNN(node_copies, edge_copies, recurrent_edge_copies);
 }
 */
+
+vector<vector<double>> RNN::get_output_membrane_potentials() const {
+    vector<vector<double>> result(output_nodes.size(), vector<double>(series_length));
+    for (size_t n = 0; n < output_nodes.size(); ++n) {
+        auto node = output_nodes[n];
+        for (int t = 0; t < series_length; ++t) {
+            if (node->get_node_type() == LIF_NODE) {
+                result[n][t] = static_cast<LIF_Node*>(node)->get_membrane_potential(t);
+            } else if (node->get_node_type() == LIF_PAPER_NODE) {
+                result[n][t] = static_cast<LIF_Paper_Node*>(node)->get_pre_reset_potential(t);
+            } else if (node->get_node_type() == IZHIKEVICH_NODE) {
+                result[n][t] = static_cast<Izhikevich_Node*>(node)->get_pre_reset_potential(t);
+            } else {
+                throw std::invalid_argument("Membrane readout requires spiking output nodes");
+            }
+        }
+    }
+    return result;
+}

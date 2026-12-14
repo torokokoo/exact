@@ -207,12 +207,19 @@ RLActionDecoder parse_action_decoder(const std::string& decoder, RLActionDecoder
     if (normalized == "continuous_tanh") {
         return RLActionDecoder::CONTINUOUS_TANH;
     }
-    if (normalized == "paper_spike_count") {
+    if (normalized == "paper_spike_count" || normalized == "loyola_spike_count") {
         return RLActionDecoder::PAPER_SPIKE_COUNT;
     }
 
+    if (normalized == "loyola_first_spike") {
+        return RLActionDecoder::LOYOLA_FIRST_SPIKE;
+    }
+    if (normalized == "cramer_max_membrane_potential") {
+        return RLActionDecoder::CRAMER_MAX_MEMBRANE_POTENTIAL;
+    }
     Log::fatal(
-        "Unsupported --rl_action_decoder '%s'. Supported: discrete_argmax, continuous_tanh, paper_spike_count.\n",
+        "Unsupported --rl_action_decoder '%s'. Supported: discrete_argmax, continuous_tanh, loyola_spike_count (alias "
+        "paper_spike_count), loyola_first_spike, cramer_max_membrane_potential.\n",
         decoder.c_str()
     );
     exit(1);
@@ -223,7 +230,13 @@ std::string action_decoder_name(RLActionDecoder decoder) {
         return "discrete_argmax";
     }
     if (decoder == RLActionDecoder::PAPER_SPIKE_COUNT) {
-        return "paper_spike_count";
+        return "loyola_spike_count";
+    }
+    if (decoder == RLActionDecoder::LOYOLA_FIRST_SPIKE) {
+        return "loyola_first_spike";
+    }
+    if (decoder == RLActionDecoder::CRAMER_MAX_MEMBRANE_POTENTIAL) {
+        return "cramer_max_membrane_potential";
     }
     return "continuous_tanh";
 }

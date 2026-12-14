@@ -20,6 +20,7 @@ using std::vector;
 class Izhikevich_Node : public RNN_Node_Interface {
    private:
     vector<double> membrane_potential;
+    vector<double> pre_reset_potential;
     vector<double> recovery_variable;
     vector<double> spike_output;
     vector<double> excitatory_conductance;
@@ -48,8 +49,13 @@ class Izhikevich_Node : public RNN_Node_Interface {
     int32_t get_number_weights() const;
 
     double get_membrane_potential(int32_t time) const;
+    double get_pre_reset_potential(int32_t time) const {
+        return pre_reset_potential[time];
+    }
     double get_recovery_variable(int32_t time) const;
     double get_spike_output(int32_t time) const;
+    double get_excitatory_conductance(int32_t time) const { return excitatory_conductance[time]; }
+    double get_inhibitory_conductance(int32_t time) const { return inhibitory_conductance[time]; }
 
     void get_weights(vector<double>& parameters) const;
     void set_weights(const vector<double>& parameters);

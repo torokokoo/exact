@@ -10,6 +10,8 @@ enum class RLActionDecoder {
     DISCRETE_ARGMAX,
     CONTINUOUS_TANH,
     PAPER_SPIKE_COUNT,
+    LOYOLA_FIRST_SPIKE,
+    CRAMER_MAX_MEMBRANE_POTENTIAL,
 };
 
 struct RLStepResult {

@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <limits>
 #include <random>
+#include <stdexcept>
 #include <string>
 
 #include "common/log.hxx"
@@ -26,6 +27,9 @@ namespace {
 RNN_Node_Interface* create_rl_boundary_node(
     int32_t node_type, int32_t& node_innovation, int32_t layer_type, double depth, const string& parameter_name
 ) {
+    if (node_type == LIF_NODE) {
+        return new LIF_Node(++node_innovation, layer_type, depth, parameter_name);
+    }
     if (node_type == LIF_PAPER_NODE) {
         return new LIF_Paper_Node(++node_innovation, layer_type, depth, parameter_name);
     }
@@ -36,29 +40,6 @@ RNN_Node_Interface* create_rl_boundary_node(
 }
 
 }  // namespace
-
-RLInputEncoding parse_rl_input_encoding(const string& encoding) {
-    string normalized = encoding;
-    std::transform(normalized.begin(), normalized.end(), normalized.begin(), [](unsigned char c) {
-        return std::tolower(c);
-    });
-    if (normalized == "direct") {
-        return RLInputEncoding::DIRECT;
-    }
-    if (normalized == "paper_small_signed") {
-        return RLInputEncoding::PAPER_SMALL_SIGNED;
-    }
-
-    Log::fatal("Unsupported --rl_input_encoding '%s'. Supported: direct, paper_small_signed.\n", encoding.c_str());
-    exit(1);
-}
-
-string rl_input_encoding_name(RLInputEncoding encoding) {
-    if (encoding == RLInputEncoding::PAPER_SMALL_SIGNED) {
-        return "paper_small_signed";
-    }
-    return "direct";
-}
 
 vector<double> generate_paper_input_weights(
     int32_t number_observations, int32_t seed, double min_weight, double max_weight
@@ -77,6 +58,16 @@ vector<string> get_rl_encoded_observation_names(const RLEnvironmentSpec& spec, c
         return spec.observation_names;
     }
 
+    if (options.input_encoding != RLInputEncoding::PAPER_SMALL_SIGNED) {
+        vector<string> names;
+        int channels = snn_channels_per_feature(options.input_encoding, options.coding);
+        for (const auto& name : spec.observation_names) {
+            for (int i = 0; i < channels; ++i) {
+                names.push_back(name + "_channel_" + std::to_string(i));
+            }
+        }
+        return names;
+    }
     vector<string> names;
     names.reserve(spec.observation_names.size() * 2);
     for (const auto& name : spec.observation_names) {
@@ -87,6 +78,11 @@ vector<string> get_rl_encoded_observation_names(const RLEnvironmentSpec& spec, c
 }
 
 vector<double> encode_rl_observation(const vector<double>& observation, const RLEvaluationOptions& options) {
+    for (double value : observation) {
+        if (!std::isfinite(value)) {
+            throw std::invalid_argument("Nonfinite observation");
+        }
+    }
     if (options.input_encoding == RLInputEncoding::DIRECT) {
         vector<double> encoded(observation.size(), 0.0);
         for (int32_t i = 0; i < (int32_t) observation.size(); i++) {
@@ -95,6 +91,21 @@ vector<double> encode_rl_observation(const vector<double>& observation, const RL
         return encoded;
     }
 
+    if (options.input_encoding != RLInputEncoding::PAPER_SMALL_SIGNED) {
+        validate_snn_coding(options.input_encoding, options.coding, observation.size(), options.t_sim);
+        vector<double> normalized;
+        for (size_t i = 0; i < observation.size(); ++i) {
+            if (!std::isfinite(observation[i])) {
+                throw std::invalid_argument("Nonfinite observation");
+            }
+            normalized.push_back(
+                (std::clamp(observation[i], options.coding.observation_min[i], options.coding.observation_max[i])
+                 - options.coding.observation_min[i])
+                / (options.coding.observation_max[i] - options.coding.observation_min[i])
+            );
+        }
+        return normalized;
+    }
     if (options.paper_input_weights.size() != observation.size()) {
         Log::fatal(
             "paper_small_signed expected %d input weights but received %d.\n", observation.size(),
@@ -125,13 +136,16 @@ RNN_Genome* create_rl_seed_genome(
     int32_t node_innovation = 0;
     int32_t edge_innovation = 0;
 
-    bool use_paper_output = options.action_decoder == RLActionDecoder::PAPER_SPIKE_COUNT;
+    bool use_paper_output = is_spike_decoder(options.action_decoder);
     vector<string> input_parameter_names = get_rl_encoded_observation_names(spec, options);
 
     vector<RNN_Node_Interface*> input_nodes;
     for (const auto& name : input_parameter_names) {
-        RNN_Node_Interface* input_node =
-            create_rl_boundary_node(INPUT_NODE_GP, node_innovation, INPUT_LAYER, 0.0, name);
+        RNN_Node_Interface* input_node = create_rl_boundary_node(
+            options.input_encoding == RLInputEncoding::LOYOLA_LARGE_MULTI_SPIKE ? options.input_node_type
+                                                                                : INPUT_NODE_GP,
+            node_innovation, INPUT_LAYER, 0.0, name
+        );
         nodes.push_back(input_node);
         input_nodes.push_back(input_node);
     }
@@ -144,7 +158,15 @@ RNN_Genome* create_rl_seed_genome(
     }
 
     vector<RNN_Node_Interface*> output_nodes;
-    for (const auto& name : spec.action_names) {
+    vector<string> output_names;
+    for (const auto& action : spec.action_names) {
+        for (int i = 0; i < options.coding.outputs_per_action; ++i) {
+            output_names.push_back(
+                options.coding.outputs_per_action == 1 ? action : action + "_population_" + std::to_string(i)
+            );
+        }
+    }
+    for (const auto& name : output_names) {
         RNN_Node_Interface* output_node = create_rl_boundary_node(
             use_paper_output ? seed_node_type : SIMPLE_NODE, node_innovation, OUTPUT_LAYER, 1.0, name
         );
@@ -172,7 +194,7 @@ RNN_Genome* create_rl_seed_genome(
     }
 
     RNN_Genome* genome = new RNN_Genome(nodes, edges, recurrent_edges, weight_rules);
-    genome->set_parameter_names(input_parameter_names, spec.action_names);
+    genome->set_parameter_names(input_parameter_names, output_names);
     return genome;
 }
 
@@ -219,61 +241,55 @@ std::vector<double> decode_rl_action(
     std::minstd_rand0* action_rng
 ) {
     vector<double> encoded_observation = encode_rl_observation(observation, options);
-    vector<vector<double> > inputs(encoded_observation.size(), vector<double>(options.t_sim, 0.0));
-    for (int32_t i = 0; i < (int32_t) encoded_observation.size(); i++) {
-        double value = encoded_observation[i];
-        for (int32_t t = 0; t < options.t_sim; t++) {
-            inputs[i][t] = value;
+    std::minstd_rand0 local_rng(options.seed + std::max(env_step, 0));
+    std::minstd_rand0* rng = action_rng == nullptr ? &local_rng : action_rng;
+    // Separate stream keeps stochastic inputs independent of action tie-breaking.
+    std::minstd_rand0 input_rng(
+        static_cast<unsigned>(options.seed) + static_cast<unsigned>(std::max(env_step, 0)) * 104729U
+    );
+    SNNMatrix inputs;
+    if (options.input_encoding == RLInputEncoding::PAPER_SMALL_SIGNED) {
+        for (double v : encoded_observation) {
+            inputs.push_back(vector<double>(options.t_sim, v));
         }
+    } else {
+        inputs = encode_snn_input(
+            encoded_observation, options.input_encoding, options.coding, options.t_sim, options.input_node_type,
+            input_rng
+        );
     }
-
-    vector<vector<double> > expected_outputs(number_outputs, vector<double>(options.t_sim, 0.0));
-    vector<double> predictions = rnn->get_predictions(inputs, expected_outputs, false, 0.0);
-    vector<double> action_scores(number_outputs, 0.0);
-
+    vector<vector<double>> expected_outputs(number_outputs, vector<double>(options.t_sim, 0.0));
+    auto predictions = rnn->get_predictions(inputs, expected_outputs, false, 0.0);
     if (neuron_trace != nullptr) {
         rnn->get_snn_node_traces(env_step, *neuron_trace);
     }
-
-    for (int32_t t = 0; t < options.t_sim; t++) {
-        for (int32_t action = 0; action < number_outputs; action++) {
-            action_scores[action] += predictions[(t * number_outputs) + action];
+    SNNMatrix outputs(number_outputs, vector<double>(options.t_sim));
+    if (options.action_decoder == RLActionDecoder::CRAMER_MAX_MEMBRANE_POTENTIAL) {
+        outputs = rnn->get_output_membrane_potentials();
+    } else {
+        for (int t = 0; t < options.t_sim; ++t) {
+            for (int n = 0; n < number_outputs; ++n) {
+                outputs[n][t] = predictions[t * number_outputs + n];
+            }
         }
     }
-
+    vector<double> action_scores =
+        snn_action_scores(outputs, options.action_decoder, options.coding.outputs_per_action);
     if (raw_outputs != nullptr) {
         *raw_outputs = action_scores;
+        if (options.action_decoder == RLActionDecoder::LOYOLA_FIRST_SPIKE) {
+            for (double& score : *raw_outputs) {
+                score = score != -std::numeric_limits<double>::max() ? -score : -1.0;
+            }
+        }
     }
-
+    if (is_spike_decoder(options.action_decoder)) {
+        return {static_cast<double>(select_snn_action(action_scores, *rng))};
+    }
     if (options.action_decoder == RLActionDecoder::DISCRETE_ARGMAX) {
-        int32_t best_action = 0;
-        for (int32_t action = 1; action < number_outputs; action++) {
-            if (action_scores[action] > action_scores[best_action]) {
-                best_action = action;
-            }
-        }
-        return {static_cast<double>(best_action)};
-    }
-    if (options.action_decoder == RLActionDecoder::PAPER_SPIKE_COUNT) {
-        int32_t best_action = 0;
-        int32_t best_count = 1;
-        for (int32_t action = 1; action < number_outputs; action++) {
-            if (action_scores[action] > action_scores[best_action]) {
-                best_action = action;
-                best_count = 1;
-            } else if (action_scores[action] == action_scores[best_action]) {
-                best_count++;
-            }
-        }
-
-        if (best_count == 1) {
-            return {static_cast<double>(best_action)};
-        }
-
-        std::minstd_rand0 local_rng(options.seed + std::max(env_step, 0));
-        std::minstd_rand0* rng = action_rng == nullptr ? &local_rng : action_rng;
-        std::uniform_int_distribution<int32_t> action_distribution(0, number_outputs - 1);
-        return {static_cast<double>(action_distribution(*rng))};
+        return {
+            static_cast<double>(std::max_element(action_scores.begin(), action_scores.end()) - action_scores.begin())
+        };
     }
 
     vector<double> continuous_action(number_outputs, 0.0);
@@ -303,9 +319,12 @@ RLEvaluation evaluate_rl_genome(RNN_Genome* genome, const RLEvaluationOptions& o
         std::minstd_rand0 action_rng(options.seed + episode);
         double episode_reward = 0.0;
 
+        RLEvaluationOptions episode_options = options;
+        episode_options.seed = options.seed + episode;
         for (int32_t step = 0; step < max_steps; step++) {
-            vector<double> action =
-                decode_rl_action(rnn, observation, number_outputs, options, nullptr, nullptr, step, &action_rng);
+            vector<double> action = decode_rl_action(
+                rnn, observation, number_outputs, episode_options, nullptr, nullptr, step, &action_rng
+            );
             RLStepResult result = env->step(action);
             episode_reward += result.reward;
             total_steps++;

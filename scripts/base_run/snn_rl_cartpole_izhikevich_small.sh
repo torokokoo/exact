@@ -1,5 +1,5 @@
 #!/bin/sh
-# Paper-compatible CartPole run: Izhikevich neuron, signed-small input encoding, spike-count decoder.
+# CartPole adaptation inspired by Loyola: Izhikevich neuron, signed-small input, spike-count decoder.
 
 set -eu
 

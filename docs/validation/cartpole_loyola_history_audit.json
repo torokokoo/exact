@@ -1,0 +1,996 @@
+{
+  "method": "Unique reachable Git objects; paths shown by rev-list are representative. Matches use table 3 rounding tolerance and inferred field mapping; verify provenance separately.",
+  "refs": [
+    "origin/Branch-bastian 3c0b6572e6c99a42dfd6fd5faf71a09a45c96497 2026-01-02T09:37:14-03:00 tunable params",
+    "origin/HEAD b6b1b6d6296272d6cd8181f38b35efa5536f2835 2025-04-07T16:44:18-04:00 Datos Optimizazion",
+    "origin/agentSNN dc58dfcce1669188a137f5505828df5fcfecda76 2025-03-27T16:29:05-03:00 Resultados Clasificacion",
+    "origin/fix 6e2125047ae9727384e67a22f32b6cdf4c87fcdf 2025-01-06T18:24:27-03:00 Graficar Convergencia",
+    "origin/fork-prueba 39698d446b920b615832433ad8ead7f8a308319e 2024-06-15T22:45:46-04:00 prueba de fork",
+    "origin/main b6b1b6d6296272d6cd8181f38b35efa5536f2835 2025-04-07T16:44:18-04:00 Datos Optimizazion",
+    "origin/new_NEAT 652fbd7c95d31ff39893249dd130dc86c91ad524 2025-06-23T13:44:02-04:00 pruebas de redes",
+    "origin/test 714ad101b099c2985e407bc4e2054a126e95225d 2024-11-04T13:14:53-03:00 cambio 200 a 500",
+    "origin/test-gabi f16258814f2ab32dd5b92088cb67378135303c1d 2024-10-14T13:41:58-03:00 dividir datos",
+    "origin/test-solo-config 94d30ba805624a84a22239819b1a1a67c63b5624 2024-08-20T22:36:44-04:00 cambios a solo config",
+    "origin/tests-env 117d9dd28e5ed48dd26850fdccc086dd26d003ce 2024-10-05T13:10:15-03:00 prueba con script de irace",
+    "origin/tests-irace 8fe963bebe8cce5eecbbb7aaba1df116970a0b70 2024-10-14T23:51:48-03:00 Primera versi\u00f3n irace con tipo de neurona",
+    "origin/titulo-tom 2a23e732da912e780e1f6c262ad7b81531c61993 2024-10-13T19:29:17-03:00 Resultados Cartpole-A y graficos",
+    "origin/version-simplificada e84a2135db8a887afd042759e384c9c742f52f36 2024-08-15T13:29:33-04:00 Version simplificada"
+  ],
+  "reachable_config_blobs": 594,
+  "configs_with_all_fields": 574,
+  "database_blobs": 29,
+  "matches_by_condition": {
+    "small_izh": 5
+  },
+  "config_matches": [
+    {
+      "condition": "small_izh",
+      "blob": "64bd710fe356080be404e552725d613ab4e62c30",
+      "path": "NEAT/config/config.cfg",
+      "parameters": {
+        "keep": 0.577,
+        "threshold": 3.241,
+        "noCrossoverOff": 0.329,
+        "probabilityWeightMutated": 0.851,
+        "probabilityAddNodeSmall": 0.0305,
+        "probabilityAddLink_small": 0.0436,
+        "probabilityAddNodeLarge": 0.0417,
+        "probabilityAddLink_Large": 0.0789,
+        "c1": 0.53,
+        "c2": 0.959,
+        "c3": 0.306
+      },
+      "other_config": {
+        "function": "acrobot_ns",
+        "numberGenomes": "2",
+        "evolutions": "1",
+        "numberInputs": "12",
+        "numberOutputs": "3",
+        "inputWeights": "110,150"
+      },
+      "change_commits": [
+        "3c0b6572e6c99a42dfd6fd5faf71a09a45c96497 2026-01-02 tunable params"
+      ]
+    },
+    {
+      "condition": "small_izh",
+      "blob": "8b461de72f16c8c94e841b000af6abf86d64cba6",
+      "path": "NEAT/results/trial-0/config.cfg",
+      "parameters": {
+        "keep": 0.577,
+        "threshold": 3.241,
+        "noCrossoverOff": 0.329,
+        "probabilityWeightMutated": 0.851,
+        "probabilityAddNodeSmall": 0.0305,
+        "probabilityAddLink_small": 0.0436,
+        "probabilityAddNodeLarge": 0.0417,
+        "probabilityAddLink_Large": 0.0789,
+        "c1": 0.53,
+        "c2": 0.959,
+        "c3": 0.306
+      },
+      "other_config": {
+        "function": "acrobot_ns",
+        "numberGenomes": "2",
+        "evolutions": "1",
+        "numberInputs": "12",
+        "numberOutputs": "3",
+        "inputWeights": "110,150"
+      },
+      "change_commits": [
+        "3c0b6572e6c99a42dfd6fd5faf71a09a45c96497 2026-01-02 tunable params"
+      ]
+    },
+    {
+      "condition": "small_izh",
+      "blob": "6d899b80cf2fa0c9741ac67a34cccd49d8f77220",
+      "path": "NEAT/config/config.cfg",
+      "parameters": {
+        "keep": 0.577,
+        "threshold": 3.241,
+        "noCrossoverOff": 0.329,
+        "probabilityWeightMutated": 0.851,
+        "probabilityAddNodeSmall": 0.0305,
+        "probabilityAddLink_small": 0.0436,
+        "probabilityAddNodeLarge": 0.0417,
+        "probabilityAddLink_Large": 0.0789,
+        "c1": 0.53,
+        "c2": 0.959,
+        "c3": 0.306
+      },
+      "other_config": {
+        "function": "acrobot_ns",
+        "numberGenomes": "5",
+        "evolutions": "5",
+        "numberInputs": "12",
+        "numberOutputs": "3",
+        "inputWeights": "0,150"
+      },
+      "change_commits": [
+        "652fbd7c95d31ff39893249dd130dc86c91ad524 2025-06-23 pruebas de redes",
+        "b299497f9ebff7b3a27d1d467622988ea036c601 2025-06-06 Resultados cartpole e inicio acrobotns_rstdp"
+      ]
+    },
+    {
+      "condition": "small_izh",
+      "blob": "91cbd56ec0d48465378b826804bf928eea5ecf04",
+      "path": "NEAT/config/config.cfg",
+      "parameters": {
+        "keep": 0.577,
+        "threshold": 3.241,
+        "noCrossoverOff": 0.329,
+        "probabilityWeightMutated": 0.851,
+        "probabilityAddNodeSmall": 0.0305,
+        "probabilityAddLink_small": 0.0436,
+        "probabilityAddNodeLarge": 0.0417,
+        "probabilityAddLink_Large": 0.0789,
+        "c1": 0.53,
+        "c2": 0.959,
+        "c3": 0.306
+      },
+      "other_config": {
+        "function": "cartpole_ns",
+        "numberGenomes": "5",
+        "evolutions": "5",
+        "numberInputs": "8",
+        "numberOutputs": "2",
+        "inputWeights": "0,150"
+      },
+      "change_commits": [
+        "b299497f9ebff7b3a27d1d467622988ea036c601 2025-06-06 Resultados cartpole e inicio acrobotns_rstdp",
+        "f3e7e48a91fb3c61f9ef4cafaa38958d27f60e70 2025-05-11 Fix minor bug"
+      ]
+    },
+    {
+      "condition": "small_izh",
+      "blob": "06ea79d1ac66cf9a465dcafbaed92fc63b0686c7",
+      "path": "NEAT/config/config.cfg",
+      "parameters": {
+        "keep": 0.577,
+        "threshold": 3.241,
+        "noCrossoverOff": 0.329,
+        "probabilityWeightMutated": 0.851,
+        "probabilityAddNodeSmall": 0.0305,
+        "probabilityAddLink_small": 0.0436,
+        "probabilityAddNodeLarge": 0.0417,
+        "probabilityAddLink_Large": 0.0789,
+        "c1": 0.53,
+        "c2": 0.959,
+        "c3": 0.306
+      },
+      "other_config": {
+        "function": "cartpole",
+        "numberGenomes": "5",
+        "evolutions": "5",
+        "numberInputs": "8",
+        "numberOutputs": "2",
+        "inputWeights": "0,150"
+      },
+      "change_commits": [
+        "f3e7e48a91fb3c61f9ef4cafaa38958d27f60e70 2025-05-11 Fix minor bug",
+        "32bdb961be755d8c0acd871b690a439fd131d9f6 2025-05-01 Cambios de RSTDP y NOn stationary para cartpole"
+      ]
+    }
+  ],
+  "database_summary": [
+    {
+      "blob": "e02c5d3e78c2ac1e8b372c6699972f229e22e1e1",
+      "path": "acrobot-rstdp.db",
+      "studies": [
+        "acrobot-rstdp"
+      ],
+      "states": {
+        "COMPLETE": 5
+      },
+      "parameter_names": [
+        "a_minus",
+        "a_plus",
+        "tau_c",
+        "tau_minus",
+        "tau_plus"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "4755d16c43887c28ada5bf054e4361f289c39bd7",
+      "path": "cartpole-rstdp.db",
+      "studies": [
+        "cartpole-rstdp"
+      ],
+      "states": {
+        "FAIL": 1
+      },
+      "parameter_names": [],
+      "table3_matches": []
+    },
+    {
+      "blob": "3e717f446d8700339cf6f67dcda04da15d90b9a5",
+      "path": "NEAT/example-study.db",
+      "studies": [
+        "example-study"
+      ],
+      "states": {
+        "COMPLETE": 15,
+        "FAIL": 3
+      },
+      "parameter_names": [
+        "a_minus",
+        "a_plus",
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "tau_c",
+        "tau_minus",
+        "tau_plus",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "a5a2d2f933ad99005123ac1c6d3b8d8b1250b82d",
+      "path": "Classification/Resultados/bc/bc-ss-fs-iz/bc-iz-ss-fs.db",
+      "studies": [
+        "bc-iz-ss-fs"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "079e92b48701937ff2f5e023fa33f69aa9d7c9d7",
+      "path": "Classification/Resultados/bc/bc-ss-fs-lif/bc-ss-fs.db",
+      "studies": [
+        "bc-ss-fs"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "9f31a1f26264c8056b2c5c9bf6e5d61d0407e3b4",
+      "path": "Classification/Resultados/bc/bc-ss-v-iz/bc-iz-ss-v.db",
+      "studies": [
+        "bc-iz-ss"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "10a3ac48692a64d4f86ca3171d275027d5f8ab70",
+      "path": "Classification/Resultados/bc/bc-ss-v-lif/bc-ss-v.db",
+      "studies": [
+        "bc-ss-v"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "6e495d29674b9fe54be514c419cb69ed54af1345",
+      "path": "Classification/Resultados/bc/bc-t-fs-iz/bc-iz-t-fs.db",
+      "studies": [
+        "bc-iz-t-fs"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "0097e7ce304216c89255a56a566d26c4ae99e686",
+      "path": "Classification/Resultados/bc/bc-t-fs-lif/bc-t-fs.db",
+      "studies": [
+        "bc-t-fs"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "3aca6c3bea0b811a4c16c69b51383be98e80bac2",
+      "path": "Classification/Resultados/bc/bc-t-v-iz/bc-iz-t-v.db",
+      "studies": [
+        "bc-iz-t"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "ac85543f43ce2f6ff9023d04f1ca7221e5e0c50e",
+      "path": "Classification/Resultados/bc/bc-t-v-lif/bc-t-v.db",
+      "studies": [
+        "bc-t-v"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "3389506d7adc78e57c704486f5d00bbea6b8cd93",
+      "path": "Classification/Resultados/iris/iris-ss-fs-iz/iris-iz-ss-fs.db",
+      "studies": [
+        "iris-iz-ss-fs"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "1d6a318b51e43834d197bfd0362389ad345ccabd",
+      "path": "Classification/Resultados/iris/iris-ss-fs-lif/iris-ss-fs.db",
+      "studies": [
+        "iris-ss-fs"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "8c3f9eccddf9d11ab51d0dcb8c1d7aa5320bda4d",
+      "path": "Classification/Resultados/iris/iris-ss-v-iz/iris-iz-ss-v.db",
+      "studies": [
+        "iris-iz-ss"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "b5619d7d25537d0b3184a4b4336418609fd040e6",
+      "path": "Classification/Resultados/iris/iris-ss-v-lif/iris-ss-v.db",
+      "studies": [
+        "iris-ss-v"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "ef2ec5a6d19f216080d506a25d708444dc6851c9",
+      "path": "Classification/Resultados/iris/iris-t-fs-iz/iris-iz-t-fs.db",
+      "studies": [
+        "iris-iz-t-fs"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "6ae49a81d252befb021d240f1f30fef05a11eece",
+      "path": "Classification/Resultados/iris/iris-t-fs-lif/iris-t-fs.db",
+      "studies": [
+        "iris-t-fs"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "c67a923789e97b21ca0c14b959855cb5f6d1c1e5",
+      "path": "Classification/Resultados/iris/iris-t-v-iz/iris-iz-t-v.db",
+      "studies": [
+        "iris-iz-t"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "0fecc48bd5c6af6cb5b0927b1f63c1e6d4d2188c",
+      "path": "Classification/Resultados/iris/iris-t-v-lif/iris-t-v.db",
+      "studies": [
+        "iris-t-v"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "8d741c4858c2fd5ef624fcf51409bf3e251026db",
+      "path": "Classification/Resultados/wine/datos-wine-ss-iz-fs/wine-iz-ss-fs.db",
+      "studies": [
+        "wine-iz-ss-fs"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "5e2d822042d2b123dc9f1987294b11f4e13df08d",
+      "path": "Classification/Resultados/wine/datos-wine-ss-iz-v/wine-iz-ss-v.db",
+      "studies": [
+        "wine-iz-ss"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "b0678c80872a8c8f37551b1fd965d7fe8a8c167c",
+      "path": "Classification/Resultados/wine/datos-wine-t-iz-fs/wine-iz-t-fs.db",
+      "studies": [
+        "wine-iz-t-fs"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "9b2a666c9fef2e99137a26f5b3f682e2bc5f7c16",
+      "path": "Classification/Resultados/wine/datos-wine-t-iz-v/wine-iz-t-v.db",
+      "studies": [
+        "wine-iz-t"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "4eacea953290830fff20ac2ae5ef7e4a64f075c3",
+      "path": "Classification/Resultados/wine/wine-ss-fs/wine-ss-fs.db",
+      "studies": [
+        "wine-ss-fs"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "1e15c1e0881581784b3a07403e86f29b93bd5895",
+      "path": "Classification/Resultados/wine/wine-ss-v/wine-ss-v.db",
+      "studies": [
+        "wine-ss-v"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "a718c39516ac88f2411ea5f13c0ee775bf13c09f",
+      "path": "Classification/Resultados/wine/wine-t-fs/wine-t-fs.db",
+      "studies": [
+        "wine-t-fs"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "c79bc43d2069b1af932fe0674d90358badeac8bc",
+      "path": "Classification/Resultados/wine/wine-t-v/wine-t-v.db",
+      "studies": [
+        "wine-t-v"
+      ],
+      "states": {
+        "COMPLETE": 100
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "24431f893137226cd251b51c6a4b170e24129a1a",
+      "path": "NEAT/example-study.db",
+      "studies": [
+        "example-study"
+      ],
+      "states": {
+        "RUNNING": 1
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interSpeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    },
+    {
+      "blob": "5acd6e68bd2eea70b6c06de14f0233b705332ccb",
+      "path": "NEAT/example-study.db",
+      "studies": [
+        "example-study"
+      ],
+      "states": {
+        "COMPLETE": 42,
+        "FAIL": 2,
+        "RUNNING": 1
+      },
+      "parameter_names": [
+        "c1",
+        "c2",
+        "c3",
+        "interespeciesRate",
+        "keep",
+        "noCrossoverOff",
+        "probabilityAddLink_Large",
+        "probabilityAddLink_small",
+        "probabilityAddNodeLarge",
+        "probabilityAddNodeSmall",
+        "probabilityWeightMutated",
+        "threshold"
+      ],
+      "table3_matches": []
+    }
+  ],
+  "historical_result_samples": {
+    "A-LIF": {
+      "source": "origin/main",
+      "n": 11,
+      "fitness": [
+        {
+          "path": "Resultados-Pruebas/A-LIF/trial-1/results.txt",
+          "fitness": 139.46
+        },
+        {
+          "path": "Resultados-Pruebas/A-LIF/trial-10/results.txt",
+          "fitness": 73.19
+        },
+        {
+          "path": "Resultados-Pruebas/A-LIF/trial-11/results.txt",
+          "fitness": 133.08
+        },
+        {
+          "path": "Resultados-Pruebas/A-LIF/trial-2/results.txt",
+          "fitness": 172.82
+        },
+        {
+          "path": "Resultados-Pruebas/A-LIF/trial-3/results.txt",
+          "fitness": 142.51
+        },
+        {
+          "path": "Resultados-Pruebas/A-LIF/trial-4/results.txt",
+          "fitness": 146.25
+        },
+        {
+          "path": "Resultados-Pruebas/A-LIF/trial-5/results.txt",
+          "fitness": 80.54
+        },
+        {
+          "path": "Resultados-Pruebas/A-LIF/trial-6/results.txt",
+          "fitness": 109.36
+        },
+        {
+          "path": "Resultados-Pruebas/A-LIF/trial-7/results.txt",
+          "fitness": 61.93
+        },
+        {
+          "path": "Resultados-Pruebas/A-LIF/trial-8/results.txt",
+          "fitness": 84.08
+        },
+        {
+          "path": "Resultados-Pruebas/A-LIF/trial-9/results.txt",
+          "fitness": 143.01
+        }
+      ],
+      "mean": 116.93,
+      "sample_sd": 36.722102064015886
+    },
+    "A-IZ": {
+      "source": "origin/main",
+      "n": 11,
+      "fitness": [
+        {
+          "path": "Resultados-Pruebas/A-IZ/trial-1/results.txt",
+          "fitness": 500.0
+        },
+        {
+          "path": "Resultados-Pruebas/A-IZ/trial-10/results.txt",
+          "fitness": 500.0
+        },
+        {
+          "path": "Resultados-Pruebas/A-IZ/trial-11/results.txt",
+          "fitness": 500.0
+        },
+        {
+          "path": "Resultados-Pruebas/A-IZ/trial-2/results.txt",
+          "fitness": 500.0
+        },
+        {
+          "path": "Resultados-Pruebas/A-IZ/trial-3/results.txt",
+          "fitness": 500.0
+        },
+        {
+          "path": "Resultados-Pruebas/A-IZ/trial-4/results.txt",
+          "fitness": 491.39
+        },
+        {
+          "path": "Resultados-Pruebas/A-IZ/trial-5/results.txt",
+          "fitness": 500.0
+        },
+        {
+          "path": "Resultados-Pruebas/A-IZ/trial-6/results.txt",
+          "fitness": 500.0
+        },
+        {
+          "path": "Resultados-Pruebas/A-IZ/trial-7/results.txt",
+          "fitness": 499.52
+        },
+        {
+          "path": "Resultados-Pruebas/A-IZ/trial-8/results.txt",
+          "fitness": 500.0
+        },
+        {
+          "path": "Resultados-Pruebas/A-IZ/trial-9/results.txt",
+          "fitness": 500.0
+        }
+      ],
+      "mean": 499.1736363636364,
+      "sample_sd": 2.5855532202113873
+    }
+  }
+}
